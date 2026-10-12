@@ -1,0 +1,24 @@
+# Optional: free games for casual offline play, both Macs
+# Usage: brew bundle --file=Brewfile.games
+
+# Casual
+cask "supertuxkart"
+cask "shattered-pixel-dungeon"
+cask "scummvm-app"
+cask "luanti"
+
+# Strategy
+cask "openttd"
+cask "the-battle-for-wesnoth"
+cask "openra"
+cask "0-ad"
+
+# Terminal: they also run over SSH
+brew "tty-solitaire"
+brew "nudoku"
+brew "vitetris"
+brew "c2048"
+brew "nsnake"
+brew "moon-buggy"
+brew "nethack"
+brew "gnu-chess"

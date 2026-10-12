@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Repo de trabajo para las dos máquinas del usuario (MacBook Neo y Mac mini M4), clonado en ambas. No es un proyecto con build/tests.
 
 - `README.md`: guía de los dos Macs (atajos, apps gratuitas, virtualización, contenedores, LLMs locales, laboratorio PAM, hardening, uso conjunto). En inglés.
-- `Brewfile`: apps y CLI para ambos Macs. `Brewfile.mini`: extras del Mac mini (VMs, contenedores, LLMs, CLIs del lab PAM). Instalar con `brew bundle --file=<archivo>`.
+- `Brewfile`: apps y CLI para ambos Macs. `Brewfile.mini`: extras del Mac mini (VMs, contenedores, LLMs, CLIs del lab PAM). `Brewfile.games`: juegos gratuitos offline (opcional). Instalar con `brew bundle --file=<archivo>`.
+- `macos.sh`: ajustes recomendados de macOS (`defaults`, firewall, Touch ID para sudo, actualizaciones, `pmset` y SSH solo con claves en el mini). Detecta el Mac por modelo (`--neo`/`--mini` para forzar), idempotente, `--dry-run` para previsualizar. Evitar ajustes que requieran Full Disk Access (Safari, Mail, TextEdit, `systemsetup`). Si se cambia, actualizar la tabla de la sección "Recommended settings" del README.
+- Antes de añadir un cask, comprobar que no está deshabilitado: desde el 1-sep-2026 Homebrew deshabilita los casks que no pasan Gatekeeper (`brew info --json=v2 --cask <x>` → `disabled`).
 - La configuración de shell (zsh, starship, tmux, nvim, fzf, jq, pass…) vive en el repo de dotfiles https://github.com/morandeirachema/zsh (`~/code/console`): no duplicarla aquí.
 
 ## Entorno de la máquina

@@ -13,11 +13,13 @@
 ```console
 ❯ brew bundle --file=Brewfile        # both Macs
 ❯ brew bundle --file=Brewfile.mini   # the lab server
+❯ ./macos.sh                         # recommended settings
 ❯ ssh mini                           # and you're in
 ```
 
 **[Machines](#️-the-two-machines)** ·
 **[Quick start](#-quick-start)** ·
+**[Settings](#️-recommended-settings)** ·
 **[Shortcuts](#️-keyboard-shortcuts)** ·
 **[Apps](#-best-free-apps)** ·
 **[VMs](#-virtualization)** ·
@@ -25,7 +27,8 @@
 **[LLMs](#-local-llms)** ·
 **[PAM lab](#-pam-home-lab)** ·
 **[Hardening](#️-least-privilege-on-your-own-macs)** ·
-**[Two Macs](#-using-both-macs-together)**
+**[Two Macs](#-using-both-macs-together)** ·
+**[Games](#-games)**
 
 </div>
 
@@ -97,16 +100,61 @@ git clone https://github.com/morandeirachema/mac.git ~/code/mac && cd ~/code/mac
 
 brew bundle --file=Brewfile          # on both Macs
 brew bundle --file=Brewfile.mini     # on the mini only
+brew bundle --file=Brewfile.games    # optional: offline games
 brew bundle check --file=Brewfile    # what is still missing
+
+./macos.sh --dry-run                 # preview the recommended settings
+./macos.sh                           # apply them, then log out and back in
 ```
 
 Then, on each Mac:
 
-- [ ] Enable [Touch ID for sudo](#-touch-id-for-sudo)
-- [ ] Turn on the [firewall and stealth mode](#-firewall-and-audit-trail)
+- [ ] Run [`./macos.sh`](#️-recommended-settings) after `brew bundle`, so Touch ID for sudo also works inside tmux
+- [ ] Turn on FileVault if `macos.sh` reports it off
 - [ ] Create an SSH key (or a Secretive key) and copy the public key to the other Mac
-- [ ] **Mini only:** Remote Login, Screen Sharing, File Sharing and the [energy settings](#one-time-setup-on-the-mini)
+- [ ] **Mini only:** Remote Login, Screen Sharing and File Sharing ([one-time setup](#one-time-setup-on-the-mini)), then run `./macos.sh` again to make SSH key-only
 - [ ] **Mini only:** start Ollama and pull a model ([Local LLMs](#-local-llms))
+
+---
+
+## ⚙️ Recommended settings
+
+**[`macos.sh`](macos.sh) applies the settings below and detects which Mac it is running on.**
+You can run it again at any time: settings that are already applied stay the same. It asks for your
+password for `sudo`, and once more if it changes the screen lock.
+
+```bash
+./macos.sh --dry-run    # print every command, change nothing
+./macos.sh              # apply, then log out and back in
+./macos.sh --mini       # force the role (or --neo) if detection fails
+ssh -t mini 'cd ~/code/mac && ./macos.sh'    # run it on the mini from the Neo
+```
+
+| Area | What it sets |
+| --- | --- |
+| 🔒 Security | Firewall and stealth mode on, guest account off, personalised ads off. The password is asked **as soon as the screen locks** (out of the box the Neo waits 5 minutes) |
+| 👆 sudo | Touch ID through `/etc/pam.d/sudo_local`, plus `pam_reattach` so it works in tmux. The file survives macOS updates, and the password still works |
+| 🔄 Updates | Checks and downloads automatically; installs security responses, XProtect data and App Store updates. The Neo installs macOS updates by itself. **The mini only downloads them**, so a running lab is never rebooted while you are away |
+| 📁 Finder | File extensions, path and status bars, list view, folders first, search the current folder, Trash emptied after 30 days, `~/Library` visible |
+| 🗂️ Shares and USB | No `.DS_Store` files on SMB shares (the mini) or USB drives |
+| 🪟 Dock and windows | No recent apps, Spaces stay in a fixed order, clicking the wallpaper no longer hides every window. **Neo:** the Dock auto-hides with no delay |
+| ⌨️ Keyboard | Fastest key repeat that System Settings allows. No smart quotes, smart dashes, autocorrect or auto-capitals, because `“ls”` is not `"ls"` when you paste it into a terminal |
+| 🧑‍💻 VS Code | Holding a key repeats it, for Vim keys. Other apps keep the accent menu (hold `e` → `é`) |
+| 👆 Trackpad | Tap to click |
+| 📸 Screenshots | Saved to `~/Pictures/Screenshots`, without the window shadow |
+| 💾 Dialogs and apps | New documents saved to disk, not iCloud. Save and print dialogs open expanded. Disk Utility shows every device. Time Machine stops offering each new disk. Photos stays closed when you plug in an iPhone |
+| 🖥️ Mini: power | `pmset -a sleep 0 displaysleep 15 womp 1 autorestart 1`: never sleeps, wakes for network access, restarts after a power cut |
+| 🖥️ Mini: SSH | `/etc/ssh/sshd_config.d/010-hardening.conf`: key-only logins, no root, 3 tries, no X11. It is only written once Remote Login is on and `~/.ssh/authorized_keys` has a key, and it is removed again if `sshd -t` rejects it |
+
+**What it leaves to you**
+
+- **FileVault:** the script only reports the status. Turn it on in *System Settings › Privacy & Security* and store the recovery key in KeePassXC.
+- **Sharing services on the mini:** turn on Remote Login, Screen Sharing and File Sharing in System Settings. Their command-line switches only work if the terminal has Full Disk Access.
+- **Safari, Mail and TextEdit:** these apps are sandboxed, so change their settings inside each app.
+
+To undo a single setting, delete its key and macOS goes back to its default, for example
+`defaults delete com.apple.dock autohide && killall Dock`. To undo Touch ID for sudo or the SSH
+hardening, delete the file the script wrote.
 
 ---
 
@@ -443,7 +491,7 @@ leave the hardware, and an audit trail.**
 ### 👆 Touch ID for sudo
 
 macOS `sudo` is a PAM stack. `/etc/pam.d/sudo` already includes `sudo_local` first, and
-that file **survives system updates**:
+that file **survives system updates**. `macos.sh` writes it for you; by hand:
 
 ```bash
 sed 's/^#auth/auth/' /etc/pam.d/sudo_local.template | sudo tee /etc/pam.d/sudo_local
@@ -484,6 +532,8 @@ Homebrew keeps working from the daily account; casks that ship a `.pkg` installe
 
 ### 🧱 Firewall and audit trail
 
+`macos.sh` turns on the firewall and stealth mode; these are the commands it runs, plus checks:
+
 ```bash
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
@@ -504,13 +554,14 @@ Replace `mac-mini.local` with the mini's name from *System Settings › General 
 ### One-time setup on the mini
 
 1. **System Settings › General › Sharing:** turn on **Remote Login** (only your user), **Screen Sharing** and **File Sharing**.
-2. **System Settings › Energy:** turn on *Prevent automatic sleeping when the display is off*, *Wake for network access* and *Start up automatically after a power failure*. Or:
+2. **System Settings › Energy:** turn on *Prevent automatic sleeping when the display is off*, *Wake for network access* and *Start up automatically after a power failure*. `macos.sh` does this, or by hand:
 
    ```bash
    sudo pmset -a sleep 0 womp 1 autorestart 1
    ```
 
 3. FileVault stops a reboot at the unlock screen, where SSH cannot reach it. For planned restarts use `sudo fdesetup authrestart`.
+4. Once `ssh mini` works from the Neo with your key, run `./macos.sh` on the mini again. It turns off password logins for SSH.
 
 ### On the Neo
 
@@ -543,13 +594,52 @@ Host mini
 
 ---
 
+## 🎮 Games
+
+**Free games for casual offline play: `brew bundle --file=Brewfile.games`.**
+They all run on both Macs. 0 A.D. is the heaviest, so play its large maps on the mini.
+macOS also includes **Chess** and the **Games** app (Game Center and Apple Arcade).
+
+> [!NOTE]
+> On 1 Sep 2026 Homebrew started disabling casks that fail Apple's Gatekeeper check. That
+> removed several free games, including Endless Sky, Hedgewars, Warzone 2100, Widelands and
+> Xonotic. Everything below was still installable on **12 Oct 2026**.
+
+| Game | Genre | Cask | Good to know |
+| --- | --- | --- | --- |
+| [SuperTuxKart](https://supertuxkart.net/) | Kart racing | `supertuxkart` | Story mode, and split-screen with game controllers |
+| [Shattered Pixel Dungeon](https://shatteredpixel.com/shatteredpd/) | Roguelike | `shattered-pixel-dungeon` | Short runs, made for a coffee break |
+| [ScummVM](https://www.scummvm.org/) | Point-and-click adventures | `scummvm-app` | Free games at [scummvm.org/games](https://www.scummvm.org/games/): Beneath a Steel Sky, Flight of the Amazon Queen, Drascula (made in Spain) |
+| [Luanti](https://www.luanti.org/) (formerly Minetest) | Voxel sandbox | `luanti` | Download a game such as Mineclonia from the built-in content browser once, then play offline |
+| [OpenTTD](https://www.openttd.org/) | Transport tycoon | `openttd` | Endless sandbox; good with a podcast |
+| [The Battle for Wesnoth](https://www.wesnoth.org/) | Turn-based fantasy strategy | `the-battle-for-wesnoth` | Long single-player campaigns |
+| [OpenRA](https://www.openra.net/) | Classic Command & Conquer | `openra` | Red Alert and Tiberian Dawn data download for free on first launch |
+| [0 A.D.](https://play0ad.com/) | Historical real-time strategy | `0-ad` | Skirmishes against the AI |
+
+**In the terminal**, also over SSH (`ssh -t mini ttysolitaire`) while a long job runs:
+
+| Command | Game | Formula |
+| --- | --- | --- |
+| `ttysolitaire` | Klondike solitaire | `tty-solitaire` |
+| `nudoku` | Sudoku | `nudoku` |
+| `tetris` | Tetris | `vitetris` |
+| `2048` | 2048 | `c2048` |
+| `nsnake` | Snake | `nsnake` |
+| `moon-buggy` | Jump the craters on the moon | `moon-buggy` |
+| `nethack` | The classic roguelike | `nethack` |
+| `gnuchess` | Chess against the engine | `gnu-chess` |
+
+---
+
 ## 🗂️ Repo layout
 
 ```text
 mac/
 ├── README.md        ← this guide
+├── macos.sh         ← recommended macOS settings for both Macs
 ├── Brewfile         ← apps and CLI tools for both Macs
 ├── Brewfile.mini    ← lab-server extras: VMs, containers, LLMs, PAM CLIs
+├── Brewfile.games   ← optional: free offline games
 └── CLAUDE.md        ← notes for Claude Code
 ```
 
