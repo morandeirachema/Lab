@@ -1,0 +1,19 @@
+# Mac mini M4 only: lab server extras
+# Usage: brew bundle --file=Brewfile.mini
+
+# Virtualization and containers
+cask "utm"
+cask "multipass"
+cask "orbstack"
+
+# Local LLMs
+brew "ollama"
+brew "llama.cpp"
+cask "lm-studio"
+
+# PAM lab CLIs
+brew "openbao"
+brew "step"
+
+# External display
+cask "monitorcontrol"
