@@ -216,7 +216,7 @@ Everything below is in the [`Brewfile`](Brewfile) unless marked otherwise.
 | App | What it does | Cask | Cost |
 | --- | --- | --- | --- |
 | [Windows App](https://learn.microsoft.com/windows-app/) | Microsoft's RDP client, for Windows servers and PSM sessions | `windows-app` | Free |
-| [Royal TSX](https://www.royalapps.com/ts/mac/) | One connection manager for RDP, SSH, VNC and web | `royal-tsx` | Free mode, limited connections |
+| [Royal TSX](https://www.royalapps.com/ts/mac/) | One connection manager for RDP, SSH, VNC and web | `royal-tsx` | Free Lite mode: 10 connections |
 | [Termius](https://termius.com/) | SSH client with host groups, snippets, SFTP | `termius` | Free tier · not in Brewfile |
 | [Tailscale](https://tailscale.com/) | WireGuard mesh VPN: reach the mini from anywhere | `tailscale-app` | Free personal plan |
 | [Wireshark](https://www.wireshark.org/) | Packet capture: LDAP, Kerberos, RADIUS, SSH handshakes | `wireshark-app` | Free, open source |
@@ -279,7 +279,7 @@ slow, so pick ARM64 images whenever they exist.
 | [UTM](https://mac.getutm.app/) | Linux, Windows 11 ARM and macOS VMs with a GUI | `brew install --cask utm` | Free (App Store copy is paid) |
 | [VMware Fusion Pro](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion) | Windows 11 ARM with polished drivers and snapshots | Broadcom support portal (account) | Free |
 | [Multipass](https://canonical.com/multipass) | Ubuntu server VMs in one command | `brew install --cask multipass` | Free |
-| [VirtualBox](https://www.virtualbox.org/) | ARM64 Linux VMs if you already know it | `brew install --cask virtualbox` | Free, open source |
+| [VirtualBox](https://www.virtualbox.org/) | ARM64 Linux and Windows 11 ARM guests (since 7.2); less polished for Windows | `brew install --cask virtualbox` | Free, open source |
 | Parallels Desktop | Smoothest Windows integration | Website | Paid |
 
 **What fits in memory**
@@ -288,13 +288,15 @@ slow, so pick ARM64 images whenever they exist.
 | --- | --- | :---: | :---: |
 | Linux server, no desktop | 1–2 GB | ✅ one at a time | ✅ three or four |
 | Windows 11 ARM | 4–6 GB | ❌ too tight | ✅ one, plus Linux VMs |
-| macOS (to test configs) | 4 GB | ❌ | ✅ |
+| macOS (dev, testing or personal use¹) | 4 GB | ❌ | ✅ |
 | x86 Windows Server (emulated) | 4 GB+ | ❌ | ⚠️ works, very slow |
+
+<sub>¹ Apple's [macOS 27 licence](https://www.apple.com/legal/sla/docs/macOS27.pdf) allows two extra macOS VMs per Mac, only for software development and testing, macOS Server, or personal non-commercial use.</sub>
 
 **Windows for PAM work**
 
-- Windows 11 ARM runs most x64 Windows apps through built-in emulation: RSAT, PowerShell modules, vendor consoles.
-- Windows Server is the hard part on Apple silicon. For an AD lab, use Samba AD in a Linux VM, a small cloud VM, or a cheap x86 mini PC.
+- Windows 11 ARM runs most x64 Windows apps through built-in emulation: RSAT, PowerShell modules, vendor consoles. Get the ISO from [Microsoft's Windows 11 Arm64 page](https://www.microsoft.com/en-us/software-download/windows11arm64).
+- Windows Server has **no ARM64 build**, and Microsoft said in February 2026 that it has no plans for one ([Tech Community](https://techcommunity.microsoft.com/discussions/windowsserverinsiders/windows-server-2025-arm64/4492308/replies/4538414)). For an AD lab, use Samba AD in a Linux VM, a small cloud VM, or a cheap x86 mini PC.
 - Commercial PAM servers (vault, session managers) are x64 software. Run them in the cloud or on x86 hardware; the Macs are the clients.
 
 ```bash
@@ -320,7 +322,7 @@ memory even when idle. Keep it stopped on the Neo until you need it.
 | --- | --- | --- | --- |
 | [OrbStack](https://orbstack.dev/) | Fast, low memory, Docker + Kubernetes + Linux machines | `brew install --cask orbstack` | Free personal, paid commercial |
 | [Colima](https://github.com/abiosoft/colima) | Open-source Docker runtime, CLI only | `brew install colima docker docker-compose` | Free, open source |
-| [Apple container](https://github.com/apple/container) | Apple's tool: one lightweight VM per container | `brew install container` | Free, open source |
+| [Apple container](https://github.com/apple/container) | Apple's tool: one lightweight VM per container (macOS 26+) | `brew install container` | Free, open source |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Official GUI and extensions | `brew install --cask docker-desktop` | Free personal / small business |
 | [Podman Desktop](https://podman-desktop.io/) | Rootless, daemonless, Kubernetes YAML | `brew install --cask podman-desktop` | Free, open source |
 
@@ -346,45 +348,44 @@ Kubernetes: enable it in OrbStack's settings, or `colima start --kubernetes`, th
 ## 🤖 Local LLMs
 
 **Ollama runs on the mini as a background service; the Neo talks to it through an SSH tunnel.**
-Logs, configs and scripts never leave your machines.
+Logs, configs and scripts never leave your machines. By default macOS lets the GPU use about
+two thirds of RAM: **~5.3 GB on the Neo, ~10.9 GB on the mini**
+([Apple](https://developer.apple.com/videos/play/tech-talks/10580/)). The model plus its context must fit inside that.
 
 | Tool | Best for | Install |
 | --- | --- | --- |
 | [Ollama](https://ollama.com/) | Background model server, simple CLI, API on port 11434 | `brew install ollama` |
-| [LM Studio](https://lmstudio.ai/) | GUI to browse, download and chat; runs MLX models | `brew install --cask lm-studio` |
+| [LM Studio](https://lmstudio.ai/) | GUI to browse, download and chat; MLX engine; free for work too | `brew install --cask lm-studio` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | The engine under most tools; `llama-server` gives an OpenAI-style API | `brew install llama.cpp` |
 | [MLX LM](https://github.com/ml-explore/mlx-lm) | Apple's own framework, fastest on Apple silicon | `uv tool install mlx-lm` |
 
-**What fits** (4-bit quantized, approximate)
+**Models that fit** (4-bit downloads from the [Ollama library](https://ollama.com/library), checked 12 Oct 2026)
 
-| Model size | Memory used | Neo (8 GB) | Mini (16 GB) |
-| --- | --- | :---: | :---: |
-| 1–4B parameters | 1–3 GB | ✅ | ✅ fast |
-| 7–9B | 5–6 GB | ⚠️ with nothing else open | ✅ sweet spot |
-| 12–14B | 8–10 GB | ❌ | ✅ |
-| 20B and up | 12 GB+ | ❌ | ⚠️ borderline |
-
-Rule of thumb: about 0.6 GB per billion parameters at 4-bit, plus 1–2 GB for context.
-macOS lets the GPU use roughly two thirds of RAM by default.
-
-**Starter models** (check [ollama.com/library](https://ollama.com/library) for newer releases)
-
-- **Neo:** `qwen3:4b`, `gemma3:4b`: scripting help and short explanations.
-- **Mini:** `qwen3:8b` for speed, `qwen3:14b` or `gemma3:12b` for harder PowerShell, Bash and log analysis.
+| Model | Ollama tag | Size | Neo (8 GB) | Mini (16 GB) |
+| --- | --- | ---: | :---: | :---: |
+| Granite 4.2 3B | `granite4.2:3b` | 2.2 GB | ✅ | ✅ |
+| Phi-4 mini | `phi4-mini` | 2.5 GB | ✅ | ✅ |
+| Qwen 3.5 4B (text + images) | `qwen3.5:4b` | 3.3 GB | ⭐ best pick | ✅ |
+| Qwen 3.5 9B | `qwen3.5:9b` | 6.6 GB | ❌ | ⭐ best pick |
+| Gemma 4 12B (QAT) | `gemma4:12b-it-qat` | 7.2 GB | ❌ | ✅ |
+| Qwen3 14B | `qwen3:14b` | 9.3 GB | ❌ | ⚠️ tight |
+| gpt-oss 20B | `gpt-oss:20b` | 14 GB | ❌ | ❌ over the GPU limit |
 
 ```bash
-# On the mini
+# On the mini: the formula, not the ollama-app cask (both ship the same binary)
 brew services start ollama
-ollama pull qwen3:8b
-ollama run qwen3:8b "Explain this sudoers line: %admin ALL=(ALL) ALL"
+ollama pull qwen3.5:9b
+ollama run qwen3.5:9b "Explain this sudoers line: %admin ALL=(ALL) ALL"
 
 # On the Neo: tunnel the API, then use it as if it were local
 ssh -N -L 11434:localhost:11434 mini &
 curl -s http://localhost:11434/api/tags
 ```
 
-[fabric](https://github.com/danielmiessler/fabric), installed by console, can use the
-same endpoint: choose Ollama in `fabric --setup`.
+- `brew services` runs Ollama as a **per-user agent**: it only runs while you are logged in. After a reboot, log in once through Screen Sharing (it works at the login window).
+- To serve the LAN instead of tunnelling, add `OLLAMA_HOST=0.0.0.0:11434` to the service. LM Studio's **Serve on Local Network** exposes an OpenAI-compatible API at `http://<mini>:1234/v1`; turn on authentication when you do.
+- With nothing else running, `sudo sysctl iogpu.wired_limit_mb=12288` gives the mini's GPU 12 GB. It resets at reboot.
+- [fabric](https://github.com/danielmiessler/fabric), installed by console, can use the same endpoint: choose Ollama in `fabric --setup`.
 
 > [!WARNING]
 > Never paste passwords, vault exports or session recordings into a cloud AI. A local model
@@ -398,16 +399,16 @@ same endpoint: choose Ollama in `fabric --setup`.
 Keep CyberArk's own servers on x64 Windows or in the cloud; the Macs are the clients.
 Bind every lab port to `127.0.0.1` and reach it through SSH.
 
-| PAM capability | Tool to lab | How to run it |
-| --- | --- | --- |
-| Credential vault, dynamic secrets | [OpenBao](https://openbao.org/) (open-source Vault fork) | `brew install openbao` or a container |
-| Clientless RDP/SSH/VNC in a browser | [Apache Guacamole](https://guacamole.apache.org/) | `guacamole/guacamole` + `guacamole/guacd` |
-| Bastion with recording and access requests | [Teleport](https://goteleport.com/) Community Edition | Container or Linux VM |
-| Full open-source PAM suite | [JumpServer](https://www.jumpserver.com/) | Its installer on a Linux VM |
-| Small SSH/web bastion with recording | [Warpgate](https://github.com/warp-tech/warpgate) | Container |
-| Short-lived SSH certificates | [step-ca](https://smallstep.com/docs/step-ca/) | `smallstep/step-ca` + `brew install step` |
-| Identity provider: MFA, SAML, OIDC | [Keycloak](https://www.keycloak.org/) | `quay.io/keycloak/keycloak` |
-| Directory (AD stand-in) | Samba AD DC or OpenLDAP | Linux VM |
+| PAM capability | Tool to lab | How to run it | License |
+| --- | --- | --- | --- |
+| Credential vault, dynamic secrets | [OpenBao](https://openbao.org/) (open-source Vault fork) | `brew install openbao` or `openbao/openbao` | MPL-2.0 |
+| Clientless RDP/SSH/VNC in a browser | [Apache Guacamole](https://guacamole.apache.org/doc/gug/guacamole-docker.html) | `guacamole/guacamole:1.6.0` + `guacamole/guacd:1.6.0` (pin it: `latest` is amd64-only) | Apache-2.0 |
+| Bastion with recording and access requests | [Teleport](https://goteleport.com/blog/teleport-community-license/) Community Edition | Container or Linux VM | Free for personal use and companies < 100 staff and < $10M |
+| Full open-source PAM suite | [JumpServer](https://github.com/jumpserver/jumpserver) | Linux VM, 4 cores + 8 GB; v5 images are amd64-only. The heaviest item here | GPL-3.0 |
+| Small SSH/web bastion with recording | [Warpgate](https://github.com/warp-tech/warpgate) | `ghcr.io/warp-tech/warpgate` | Apache-2.0 |
+| Short-lived SSH certificates | [step-ca](https://smallstep.com/docs/step-ca/) | `smallstep/step-ca` + `brew install step` | Apache-2.0 |
+| Identity provider: MFA, SAML, OIDC | [Keycloak](https://www.keycloak.org/getting-started/getting-started-docker) | `quay.io/keycloak/keycloak` | Apache-2.0 |
+| Directory (AD stand-in) | Samba AD DC or OpenLDAP | Linux VM | Open source |
 
 ```bash
 # OpenBao dev server: in-memory, prints a root token. Lab use only.
