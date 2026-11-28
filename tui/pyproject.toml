@@ -7,7 +7,7 @@ description = "Console UI for the lab: Proxmox nodes, labs, guests, apps and mak
 requires-python = ">=3.12"
 dependencies = [
   "textual==8.2.8",
-  "pyyaml==6.0.3",
+  "pyyaml==6.0.4",
 ]
 
 [dependency-groups]
