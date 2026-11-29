@@ -41,7 +41,22 @@ digest() {  # digest <SHA1|SHA256|SHA512> <file>
 }
 lower() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
 
-# --- 1. Extract and verify ------------------------------------------------------
+# --- 1. Check, extract and verify -----------------------------------------------
+# An OVA is a flat tar of plain files: the OVF, the manifest, the disks. Refuse
+# anything else before extracting. tar creates a symlink member as given, so
+# disk1.vmdk -> ~/.ssh/id_ed25519 would be hashed through the link and, in an
+# OVA without a manifest, uploaded by OpenTofu as a disk. `tar -tv` starts each
+# line with the member's type, as ls -l does: - is a regular file.
+LISTING=$(tar -tvf "$OVA" 2>/dev/null) || die "tar could not read $OVA"
+odd=$(printf '%s\n' "$LISTING" | grep -v '^-' | head -n 3 || true)
+[[ -z $odd ]] || die "the OVA holds something other than plain files (a link, directory or device); refusing it:"$'\n'"$odd"
+while IFS= read -r member; do
+  [[ -n $member ]] || continue
+  plain_name "$member" || die "the OVA holds '$member', which is not a plain file name; refusing it"
+done <<EOF
+$(tar -tf "$OVA")
+EOF
+
 rm -rf "$OUT"
 mkdir -p "$OUT"
 log "Extracting $(basename "$OVA") into $REL_DIR/"
@@ -52,6 +67,9 @@ if [[ -s $TAR_LOG ]]; then
   warn "tar reported problems (the manifest check below decides):"
   sort -u "$TAR_LOG" | head -n 3 >&2
 fi
+# The same rule on what landed, whatever this tar's listing format.
+odd=$(find "$OUT" -mindepth 1 ! -type f | head -n 1)
+[[ -z $odd ]] || die "extracting $OVA produced ${odd#"$OUT"/}, which is not a plain file; refusing it"
 
 OVF=$(find "$OUT" -maxdepth 1 -name '*.ovf' | head -n1)
 [[ -n $OVF ]] || die "no .ovf descriptor inside $OVA"
