@@ -25,7 +25,8 @@ artifacts/
 
 # Ansible
 *.retry
-ansible/.ansible/
+# ansible-lint's cache, at the repo root or in ansible/
+.ansible/
 
 # The console UI's environment (uv sync --project tui)
 tui/.venv/
