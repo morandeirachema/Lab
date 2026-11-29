@@ -12,10 +12,10 @@ TOKEN_FILE ?= $(HOME)/.config/lab/proxmox-api-token
 export PROXMOX_VE_INSECURE ?= true
 
 .DEFAULT_GOAL := help
-.PHONY: help tools control tui check ping nodes routes iac init plan apply gateway obs devops qdevice remote unpack kali lab token
+.PHONY: help tools control tui check plan-offline ping nodes routes iac init plan apply gateway obs devops qdevice remote unpack kali lab token
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{ printf "  make %-9s %s\n", $$1, $$2 }'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{ printf "  make %-12s %s\n", $$1, $$2 }'
 
 tools: ## Install or update the control node's tools from the Brewfile (Homebrew)
 	brew bundle --file=Brewfile
@@ -32,7 +32,24 @@ check: ## Lint and validate everything offline, and test the console UI (what CI
 	cd ansible && ansible-playbook --syntax-check playbooks/*.yml
 	cd ansible && ansible-lint --profile production
 	cd terraform && $(TOFU) fmt -check -recursive && $(TOFU) init -backend=false -input=false >/dev/null && $(TOFU) validate
+	@$(MAKE) --no-print-directory plan-offline
 	uv run --project tui --locked pytest -q tui
+
+# tofu validate checks the HCL against the provider's schema but never reads
+# config/lab.yml: its preconditions (unique VMIDs, vnet names, addresses inside
+# their nets...) only run in a plan. This plan runs them with no cluster. The
+# state is /dev/null (empty, and a plan never writes state) and nothing is
+# refreshed, so the provider makes no API call. The -var flags win over
+# terraform.tfvars, so the endpoint is always 192.0.2.1 (TEST-NET-1, RFC 5737:
+# no real host) and the token a dummy, never yours. offline_check skips only the
+# disk-image files, which CI doesn't have.
+plan-offline: ## Plan with no cluster: every OpenTofu check on config/lab.yml and the inventory
+	@cd terraform && $(TOFU) init -backend=false -input=false >/dev/null && \
+	out=$$(PROXMOX_VE_API_TOKEN='terraform@pve!provider=offline-check' $(TOFU) plan -no-color \
+	  -refresh=false -input=false -lock=false -state=/dev/null \
+	  -var offline_check=true -var proxmox_endpoint=https://192.0.2.1:8006/ \
+	  -var 'ssh_public_keys=["ssh-ed25519 AAAA offline-check"]') && \
+	printf 'plan-offline: %s\n' "$$(printf '%s\n' "$$out" | grep -E '^(Plan|No changes)')"
 
 ping: ## Check Ansible reaches every Proxmox node
 	cd ansible && ansible proxmox -m ansible.builtin.ping

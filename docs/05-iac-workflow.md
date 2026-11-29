@@ -18,8 +18,10 @@
 OpenTofu reads both YAML files, and Ansible reads `config/lab.yml`, so a value is never
 written twice. CI (`.github/workflows/check.yml`) runs `make check` on every push. It
 validates the shell scripts, the YAML, every playbook (syntax, and ansible-lint's
-`production` profile) and the OpenTofu code against the provider's real schema, and runs
-the console UI's tests, all without touching the cluster.
+`production` profile) and the OpenTofu code against the provider's real schema. It also
+plans offline (`make plan-offline`), so every check on `config/lab.yml` runs (unique VMIDs,
+vnet names, addresses inside their nets), and it runs the console UI's tests, all without
+touching the cluster.
 
 ## Still manual, and why
 

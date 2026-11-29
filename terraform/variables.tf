@@ -19,6 +19,12 @@ variable "ssh_public_keys" {
   default     = []
 }
 
+variable "offline_check" {
+  description = "Set only by make check's offline plan: skips the one check that needs files on this machine (the disk images in artifacts/, git-ignored, so CI has none). Everything else in config/lab.yml is still checked. A real plan keeps it false; if it is set by mistake, the upload fails at apply instead."
+  type        = bool
+  default     = false
+}
+
 variable "debian_ct_template" {
   description = "Debian 13 container template, from http://download.proxmox.com/images/aplinfo-pve-9.dat."
   type = object({

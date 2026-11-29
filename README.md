@@ -27,7 +27,7 @@ One YAML file describes the lab; OpenTofu and Ansible build it; `make` drives ev
 - **A console UI.** `make tui` shows nodes, labs, guests and the lab's apps live. It can start, stop, snapshot and roll back, check each service, open web UIs and SSH, and run any `make` workflow. It's Textual, locked with uv, and tested in CI.
 - **No secrets in git.** The API token lives in `~/.config/lab/` (0600). The Tailscale key is read from the environment. OVAs and disks are git-ignored.
 - **Checked, not guessed.** Specs and commands come from Beelink, Intel, Proxmox, Tailscale and provider sources, linked in the docs. Anything unverified (like the S13 Pro's specs) is marked as unverified.
-- **CI on every push.** shellcheck, yamllint, Ansible syntax, ansible-lint at its strictest (`production`) profile, `tofu validate` against the provider's real schema, and the console UI's tests, all without touching the cluster. Actions are pinned by commit SHA and kept current by Dependabot.
+- **CI on every push.** shellcheck, yamllint, Ansible syntax, ansible-lint at its strictest (`production`) profile, `tofu validate` against the provider's real schema, an offline `tofu plan` that runs every check on `config/lab.yml`, and the console UI's tests, all without touching the cluster. Actions are pinned by commit SHA and kept current by Dependabot.
 
 ## 🗺️ Architecture
 

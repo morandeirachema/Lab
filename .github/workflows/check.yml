@@ -1,7 +1,8 @@
 ---
 # Offline checks on every push: shell, YAML, Ansible syntax and lint
 # (production profile), OpenTofu format and validation against the real
-# provider schema. Nothing here talks to the cluster. Actions are pinned to
+# provider schema, and an offline plan that runs every precondition on
+# config/lab.yml (make plan-offline). Nothing here talks to the cluster. Actions are pinned to
 # commit SHAs; Dependabot (.github/dependabot.yml) proposes updates.
 name: check
 
