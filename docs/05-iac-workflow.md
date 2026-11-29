@@ -126,5 +126,11 @@ and `make routes` (the nodes' routes to them).
   gateway configs and the scripts have been exercised offline only (stubs, `tofu plan`
   without a cluster, `--syntax-check`). Expect small fixes on first contact.
 - The provider's `proxmox_sdn_applier` is marked **experimental** by its authors.
+- `obs` receives only the logs that are sent to it: WALLIX once you point it there, and range
+  guests that opt in. `labgw`, the Proxmox nodes and the DevOps VMs keep their logs in their
+  own journals. Forwarding them is not in code yet. On Debian 13, journald doesn't forward to
+  a syslog daemon by default ([journald.conf(5)](https://manpages.debian.org/trixie/systemd/journald.conf.5.en.html):
+  "By default, only forwarding to wall is enabled"), so how rsyslog would get those messages
+  has to be checked on a real guest first.
 - VMs are created stopped, and OpenTofu ignores their power state afterwards. That is
   deliberate, so `make apply` never shuts down a running lab.
