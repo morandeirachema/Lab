@@ -20,7 +20,7 @@ locals {
 
   lab_disks = merge([
     for name, vm in local.image_vms : {
-      for i, d in vm.disks : "${name}-${i}" => merge(d, {
+      for i, d in try(vm.disks, []) : "${name}-${i}" => merge(d, {
         node = vm.node
         path = abspath("${path.module}/../${d.image}")
       })
@@ -44,6 +44,12 @@ resource "proxmox_virtual_environment_file" "disk_image" {
 
   lifecycle {
     precondition {
+      # Proxmox imports only these, and matches the extension case-sensitively
+      # (file_name above is lower-cased). An .ova must be unpacked first.
+      condition     = can(regex("(?i)\\.(raw|qcow2|vmdk)$", each.value.image))
+      error_message = "${each.value.image}: Proxmox imports only .raw, .qcow2 and .vmdk disk images (an .ova goes through scripts/ova-unpack.sh)."
+    }
+    precondition {
       condition     = fileexists(each.value.path)
       error_message = "${each.value.image} does not exist: run scripts/ova-unpack.sh on the OVA first."
     }
@@ -56,7 +62,7 @@ resource "proxmox_virtual_environment_vm" "lab" {
   node_name   = each.value.node
   vm_id       = each.value.vmid
   name        = each.key
-  description = "${each.value.lab} lab. Disks imported from ${join(", ", [for d in each.value.disks : d.image])}. Managed by terraform/vms.tf."
+  description = "${each.value.lab} lab. Disks imported from ${join(", ", [for d in try(each.value.disks, []) : d.image])}. Managed by terraform/vms.tf."
   tags        = sort(["lab", each.value.lab])
   pool_id     = proxmox_virtual_environment_pool.lab[each.value.lab].pool_id
 
@@ -82,7 +88,7 @@ resource "proxmox_virtual_environment_vm" "lab" {
   }
 
   dynamic "disk" {
-    for_each = { for i, d in each.value.disks : i => d }
+    for_each = { for i, d in try(each.value.disks, []) : i => d }
     content {
       interface    = "${each.value.bus}${disk.key}"
       datastore_id = local.lab.storage.vm
@@ -124,6 +130,10 @@ resource "proxmox_virtual_environment_vm" "lab" {
   lifecycle {
     ignore_changes = [started]
 
+    precondition {
+      condition     = length(try(each.value.disks, [])) > 0
+      error_message = "${each.key}: a VM from disk images needs disks (from scripts/ova-unpack.sh or scripts/kali-fetch.sh), or cloud_init: true to build it from the Debian cloud image."
+    }
     precondition {
       condition     = contains(keys(local.nodes), each.value.node)
       error_message = "${each.key}: node '${each.value.node}' is not in ansible/inventory/hosts.yml."
