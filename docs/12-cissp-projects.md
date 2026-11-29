@@ -163,9 +163,9 @@ processes; 7.12 Test Disaster Recovery Plans (DRP).
 
 1. **Detection.** Write a Grafana alert rule on WALLIX's syslog in Loki, for example
    repeated failed logins, and trigger it on purpose ([10](10-observability.md)). The range's
-   [blue side](11-cyber-range.md#the-blue-side) gives you a second log source.
-   [10](10-observability.md) also recommends an alert on `obs`'s disk usage. It isn't
-   provisioned yet, so build it.
+   [blue side](11-cyber-range.md#the-blue-side) gives you a second log source. `obs`'s own
+   disk alert is already provisioned from the repo ([10](10-observability.md)): use it as the
+   model for yours, which belongs in the same file so a rebuilt `obs` keeps it.
 2. **Patching.** Find out what patches what:
    - `labgw` and `obs`: Debian's unattended upgrades;
    - Grafana, Loki and Alloy: only by hand ([10](10-observability.md));
