@@ -67,7 +67,9 @@ Today that is about 25 GB for guests across two nodes. With `pve3` it becomes ab
 37 GB. The gateway takes 256 MB and the observability VM 4 GB, both on `pve1`. The DevOps
 lab's VMs take 2 GB each while it runs: `k3s1` on `pve1`, `k3s2` and `forge` on `pve2`.
 Size the WALLIX lab's guests in `config/lab.yml` against this budget; Windows Server guests
-are the expensive part.
+are the expensive part. `make plan` (or `make plan-offline`, no cluster needed) shows the
+current split as the `guest_memory_mb` output: per node, the always-on infra and each lab
+while it runs, computed from `config/lab.yml`.
 
 ## BIOS settings (S12 Pro)
 
