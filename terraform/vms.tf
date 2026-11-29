@@ -50,7 +50,8 @@ resource "proxmox_virtual_environment_file" "disk_image" {
       error_message = "${each.value.image}: Proxmox imports only .raw, .qcow2 and .vmdk disk images (an .ova goes through scripts/ova-unpack.sh)."
     }
     precondition {
-      condition     = fileexists(each.value.path)
+      # make plan-offline (make check, CI) has no artifacts/: var.offline_check
+      condition     = var.offline_check || fileexists(each.value.path)
       error_message = "${each.value.image} does not exist: run scripts/ova-unpack.sh on the OVA first."
     }
   }

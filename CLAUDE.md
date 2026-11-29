@@ -17,7 +17,7 @@ Everything goes through `make` (run `make` to list targets). `make check` is exa
 CI runs (`.github/workflows/check.yml`) and needs no cluster:
 
 ```sh
-make check                      # shellcheck + yamllint + ansible --syntax-check + tofu fmt/validate + TUI tests
+make check                      # shellcheck + yamllint + ansible --syntax-check + tofu fmt/validate + plan-offline + TUI tests
 shellcheck scripts/lab-ctl.sh   # one script
 yamllint -s config/lab.yml      # one YAML file (config: .yamllint.yml)
 cd ansible && ansible-playbook --syntax-check playbooks/lab-gateway.yml   # one playbook
@@ -26,17 +26,13 @@ cd terraform && tofu validate
 uv run --project tui --locked pytest -q tui -k guest_start   # one console-UI test
 ```
 
-**Plan without a cluster.** Nothing exists in state, so the provider makes no API call. This
-evaluates every local, `for_each` and precondition against the real YAML:
-
-```sh
-cd terraform && PROXMOX_VE_API_TOKEN='terraform@pve!provider=x' \
-  TF_VAR_ssh_public_keys='["ssh-ed25519 AAAA test"]' \
-  tofu plan -refresh=false -input=false -lock=false -state=/tmp/scratch.tfstate
-```
-
-Without `artifacts/…vmdk` present, the plan stops at the disk-image precondition (expected).
-Create a dummy file there to see the full plan, then delete it.
+**Plan without a cluster:** `make plan-offline`, part of `make check` and so of CI. It
+evaluates every local, `for_each` and precondition against the real YAML, which
+`tofu validate` never reads. The state is `/dev/null` and nothing is refreshed, so the
+provider makes no API call. `-var` pins a TEST-NET-1 endpoint and a dummy token.
+`offline_check=true` skips only the disk-image `fileexists` check (CI has no `artifacts/`).
+To see the full plan, run the same `tofu plan` line from the Makefile without the
+`out=$(…)` capture.
 
 **Ansible in this harness** fails with "Ansible requires blocking IO" unless stdio is
 redirected: `ansible-playbook … </dev/null >out.txt 2>&1`.
