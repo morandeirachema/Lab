@@ -5,7 +5,7 @@
 # "Requires-Python >=3.13" (pip refused it in Dependabot's PR #10). Move
 # python-version in workflows/check.yml to 3.13 in the same change as the bump.
 ansible-core==2.21.5
-ansible-lint==26.11.0
+ansible-lint==26.11.1
 yamllint==1.38.0
 shellcheck-py==0.11.0.1
 uv==0.13.9          # runs the console UI's tests from tui/uv.lock
