@@ -89,3 +89,7 @@
       delegate_to: localhost
       become: false
       no_log: true
+
+- name: Prepare what the forge's CI deploys into
+  ansible.builtin.include_tasks: ci.yml
+  when: k3s_role == 'server'

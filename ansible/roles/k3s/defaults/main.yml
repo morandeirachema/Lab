@@ -14,3 +14,19 @@ k3s_server_host: "{{ groups['k3s_server'][0] }}"
 # The cluster's admin kubeconfig, copied to the machine running Ansible (0600),
 # with its server field pointed at the server's inventory address.
 k3s_kubeconfig: "{{ lookup('ansible.builtin.env', 'HOME') }}/.config/lab/kubeconfig"
+
+# --- Where the forge's CI deploys (docs/13-devops-lab.md, "Deploy from CI") ----------
+# The one namespace CI may change. The server creates it, with:
+#   - a deploy ServiceAccount bound to the built-in "edit" role in that namespace
+#     only; its token becomes the kubeconfig the forge keeps as a repository secret;
+#   - the cluster-wide read access the stack's Prometheus needs (ServiceAccount
+#     "prometheus"), which a namespace-only credential cannot grant itself;
+#   - Grafana's admin password (Secret "grafana-admin").
+# k8s/monitoring refers to "prometheus" and "grafana-admin" by those names.
+k3s_ci_namespace: monitoring
+k3s_ci_service_account: ci-deploy
+
+# Grafana's admin password in k3s: generated once on the machine running Ansible
+# and kept there (0600). To change it, delete the file, run make devops and
+# restart Grafana's pod.
+k3s_grafana_admin_password_file: "{{ lookup('ansible.builtin.env', 'HOME') }}/.config/lab/k3s-grafana-admin-password"

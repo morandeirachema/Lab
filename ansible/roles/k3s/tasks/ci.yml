@@ -1,0 +1,81 @@
+---
+# Where the forge's CI deploys: one namespace, a deploy account that can change
+# only that namespace, and the two things a namespace-only credential cannot
+# create for itself (Prometheus's cluster-wide read access, Grafana's password).
+# The deploy account's kubeconfig is kept as a fact; the forgejo role stores it
+# as the repository's secret. It is never written to a file outside the cluster.
+- name: Write the CI namespace, its deploy account and Prometheus's read access
+  ansible.builtin.template:
+    src: lab-ci.yaml.j2
+    dest: /etc/rancher/k3s/lab-ci.yaml
+    mode: "0600"
+
+# The password lookup creates the file once (0600, its directory 0700) and
+# reads it back on later runs.
+- name: Write Grafana's admin password as a Secret (generated once, kept on this machine)
+  ansible.builtin.template:
+    src: lab-ci-grafana.yaml.j2
+    dest: /etc/rancher/k3s/lab-ci-grafana.yaml
+    mode: "0600"
+  vars:
+    k3s_grafana_admin_password: >-
+      {{ lookup('ansible.builtin.password', k3s_grafana_admin_password_file,
+                length=24, chars=['ascii_letters', 'digits']) }}
+  no_log: true
+
+# kubectl, not k3s's manifests directory: it applies the objects in file order
+# and reports an error here, in this run. The API may need a moment after a
+# restart, hence the retries.
+- name: Apply both to the cluster
+  ansible.builtin.command: >-
+    /usr/local/bin/k3s kubectl apply
+    --filename /etc/rancher/k3s/lab-ci.yaml
+    --filename /etc/rancher/k3s/lab-ci-grafana.yaml
+  register: k3s_ci_apply
+  until: k3s_ci_apply.rc == 0
+  retries: 12
+  delay: 10
+  changed_when: k3s_ci_apply.stdout_lines | reject('search', ' unchanged$') | list | length > 0
+
+# "After creating the Secret, wait for Kubernetes to populate the token key"
+# (kubernetes.io/docs/concepts/configuration/secret/).
+- name: Wait for Kubernetes to fill in the deploy account's token
+  ansible.builtin.command: >-
+    /usr/local/bin/k3s kubectl --namespace {{ k3s_ci_namespace }}
+    get secret {{ k3s_ci_service_account }}-token --output json
+  register: k3s_ci_token_secret
+  until: >-
+    k3s_ci_token_secret.rc == 0
+    and (k3s_ci_token_secret.stdout | from_json).data.token | default('') | length > 0
+  retries: 30
+  delay: 2
+  changed_when: false
+  no_log: true
+
+# The same shape as k3s's own k3s.yaml, with the deploy account's token, the
+# cluster CA from its Secret, and its namespace as the context's default.
+- name: Build the deploy account's kubeconfig for the forge
+  vars:
+    k3s_ci_secret_data: "{{ (k3s_ci_token_secret.stdout | from_json).data }}"
+    k3s_ci_kubeconfig_dict:
+      apiVersion: v1
+      kind: Config
+      clusters:
+        - name: lab
+          cluster:
+            server: "https://{{ ansible_host }}:6443"
+            certificate-authority-data: "{{ k3s_ci_secret_data['ca.crt'] }}"
+      users:
+        - name: "{{ k3s_ci_service_account }}"
+          user:
+            token: "{{ k3s_ci_secret_data.token | b64decode }}"
+      contexts:
+        - name: lab
+          context:
+            cluster: lab
+            user: "{{ k3s_ci_service_account }}"
+            namespace: "{{ k3s_ci_namespace }}"
+      current-context: lab
+  ansible.builtin.set_fact:
+    k3s_ci_kubeconfig: "{{ k3s_ci_kubeconfig_dict | to_nice_yaml(indent=2) }}"
+  no_log: true

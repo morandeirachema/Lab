@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Grafana's admin password in k3s. The stack mounts it as a file and Grafana
+# reads it through GF_SECURITY_ADMIN_PASSWORD__FILE (k8s/monitoring/grafana.yaml).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-admin
+  namespace: {{ k3s_ci_namespace }}
+type: Opaque
+stringData:
+  password: "{{ k3s_grafana_admin_password }}"
