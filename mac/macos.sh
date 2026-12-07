@@ -68,7 +68,7 @@ run sudo sysadminctl -guestAccount off
 run defaults write com.apple.AdLib allowApplePersonalizedAdvertising -bool false
 
 # Ask for the password as soon as the screen locks or the display sleeps.
-if sysadminctl -screenLock status 2>&1 | grep -qi immediate; then
+if grep -qi immediate <<<"$(sysadminctl -screenLock status 2>&1)"; then
   note "unchanged: screen lock is immediate"
 elif ((dry)); then
   note "sysadminctl -screenLock immediate -password -"

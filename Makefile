@@ -27,7 +27,7 @@ tui: ## Console UI: nodes, labs, guests, apps and these workflows (uv, tui/)
 	uv run --project tui --locked python tui/labtui.py
 
 check: ## Lint and validate everything offline, and test the console UI (what CI runs)
-	shellcheck scripts/*.sh
+	shellcheck scripts/*.sh mac/macos.sh
 	yamllint -s .
 	cd ansible && ansible-playbook --syntax-check playbooks/*.yml
 	cd ansible && ansible-lint --profile production
