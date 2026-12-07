@@ -1,0 +1,32 @@
+# {{ ansible_managed }}
+# This host's journal -> the lab collector (obs, {{ hostvars['obs'].ansible_host }}),
+# RFC 5424 over TCP, octet-counted framing: Alloy's loki.source.syslog reads both
+# framings and octet counting keeps multi-line messages whole.
+#
+# imjournal reads the journal directly; StateFile remembers the position, so a
+# restart resumes there. With an input() it is a directory under rsyslog's work
+# directory. IgnorePreviousMessages: on the first start (no state yet), begin at
+# the end of the journal instead of sending its whole history.
+module(load="imjournal"
+       StateFile="lab-forward-imjournal"
+       IgnorePreviousMessages="on")
+
+# The input has its own ruleset, holding only the forward, so each journal entry
+# is sent once. imjournal also feeds rsyslog's default ruleset (Debian's local
+# files under /var/log) through its built-in default listener; that is rsyslog's
+# usual job and logrotate already rotates those files.
+input(type="imjournal" ruleset="lab-forward")
+
+# While obs is down: queue in memory and keep retrying, without blocking the input.
+ruleset(name="lab-forward") {
+  action(type="omfwd"
+         target="{{ hostvars['obs'].ansible_host }}"
+         port="{{ lab.observability.syslog_port | int }}"
+         protocol="tcp"
+         TCP_Framing="octet-counted"
+         KeepAlive="on"
+         Template="RSYSLOG_SyslogRFC5424Format"
+         queue.type="LinkedList"
+         queue.size="{{ log_forward_queue_size | int }}"
+         action.resumeRetryCount="-1")
+}

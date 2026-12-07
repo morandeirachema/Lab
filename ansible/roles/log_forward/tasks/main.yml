@@ -1,0 +1,27 @@
+---
+# Send this host's systemd journal to the lab's collector (obs) as RFC 5424
+# syslog over TCP. rsyslog's imjournal reads the journal itself: on Debian 13
+# journald forwards nothing to a syslog daemon by default, so a stock rsyslog
+# (imuxsock only) would see nothing. Debian 12 and later don't install rsyslog
+# by default, so it is installed here. Not for obs itself: its own journal
+# carries a line for every write to Loki, which would loop.
+- name: Install rsyslog
+  ansible.builtin.apt:
+    name: rsyslog
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Forward the journal to the collector
+  ansible.builtin.template:
+    src: lab-forward.conf.j2
+    dest: /etc/rsyslog.d/60-lab-forward.conf
+    mode: "0644"
+    validate: /usr/sbin/rsyslogd -N1 -f %s
+  notify: Restart rsyslog
+
+- name: Keep rsyslog running
+  ansible.builtin.systemd_service:
+    name: rsyslog
+    enabled: true
+    state: started
