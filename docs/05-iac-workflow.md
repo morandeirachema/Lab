@@ -12,7 +12,7 @@
 | Inside the gateway | Ansible | `ansible/roles/lab_gateway` | dnsmasq and nftables, rendered from `config/lab.yml` |
 | Observability | Ansible | `ansible/roles/observability` | Alloy, Loki, Prometheus and Grafana on the `obs` VM |
 | Remote access | Ansible | `ansible/roles/tailscale` | Tailscale on the nodes, subnet routes |
-| Operations | scripts | `scripts/lab-ctl.sh`, `scripts/ova-unpack.sh`, `scripts/kali-fetch.sh` | Power, snapshots and rollbacks over the API; unpacking an OVA, or fetching Kali's signed QEMU image, for import |
+| Operations | scripts | `scripts/lab-ctl.sh`, `scripts/ova-unpack.sh`, `scripts/kali-fetch.sh`, `scripts/stack-push.sh` | Power, snapshots and rollbacks over the API; unpacking an OVA, or fetching Kali's signed QEMU image, for import; pushing `k8s/monitoring` to the forge |
 | Console UI | Python (uv) | `tui/labtui.py` | `make tui`: live state, power and snapshot actions (lab-wide ones through lab-ctl), app health, the `make` workflows |
 
 OpenTofu reads both YAML files, and Ansible reads `config/lab.yml`, so a value is never
@@ -42,7 +42,8 @@ touching the cluster.
 | Two-factor login for the web UI | Enrolling a TOTP secret is done by whoever holds the authenticator ([07](07-remote-management.md#hardening-checklist)) |
 | Accepting SSH host keys | First `ssh` to each node, `labgw`, `obs` and the DevOps VMs; Ansible checks host keys and won't accept them silently |
 | Downloading target images for the range | Third-party downloads, each with its own terms; `make unpack` takes over from the file ([11](11-cyber-range.md#build-it)) |
-| Forgejo's first admin login | Forgejo requires a new password for a created user at first login; `make devops` saves the generated one ([13](13-devops-lab.md#the-forge)) |
+| Changing Forgejo's admin password | `make devops` saves the generated one, and Forgejo doesn't force a change for the first admin; the new one is yours to pick ([13](13-devops-lab.md#the-forge)) |
+| Typing the forge login for `make stack` | The push is yours, with your account; a credential helper can remember it ([13](13-devops-lab.md#deploy-from-ci-the-monitoring-stack)) |
 | Kali's first password change | Inside the guest, from the Proxmox console: the range has no path from the Mac, by design ([11](11-cyber-range.md#build-it)) |
 | Turning on `observability.metrics_push` | Proxmox refuses a metric server nobody answers, so it's created after `make obs` ([10](10-observability.md#build-it)) |
 | WALLIX first boot: wizard, network, license | Inside each appliance's console; the license comes from WALLIX Support ([06](06-wallix-lab.md)) |
@@ -90,7 +91,8 @@ make logs                        # the nodes', labgw's and DevOps VMs' journals 
 # --- The DevOps lab (13-devops-lab.md)
 make lab LAB=devops CMD=start
 make devops                      # k3s on k3s1 + k3s2, Forgejo + runner on forge; credentials → ~/.config/lab/
-# by hand: Forgejo's first login, which makes you replace the generated admin password
+# by hand: change Forgejo's generated admin password (Settings → Account)
+make stack                       # k8s/monitoring → the forge, whose CI deploys Prometheus + Grafana into k3s
 
 # --- Use it
 make lab LAB=wallix CMD=start    # by hand: WALLIX's first-boot wizard and license, in its console

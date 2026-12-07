@@ -49,7 +49,7 @@ spec:
               path: /api/health
               port: http
             initialDelaySeconds: 60
-          # Grafana's "minimum recommended memory: 512 MB" is the limit here.
+          # Grafana's "Minimum recommended memory: 512 MB" is the limit here.
           resources:
             requests:
               cpu: 50m

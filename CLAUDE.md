@@ -8,7 +8,7 @@ Infrastructure as code for a Proxmox VE 9 homelab: two Beelink Mini S12 Pro node
 (`pve1`, `pve2`), an S13 Pro (`pve3`) later, a Synology DS224+, a Mac mini as control
 node and a MacBook Neo as client (SSH to the Mac mini, `docs/09`). Its first lab is a fully WALLIX PAM lab (lab/pool `wallix` on the `pam` segment),
 built from the owner's WALLIX VirtualBox OVAs, for the WCE-P certification. The cyber range (lab `cyber`, isolated
-segment, `docs/11`) is in code for CEH; `docs/12` maps the lab to CISSP projects. The DevOps lab (k3s, `docs/13`) is in code. Read `README.md` and `docs/05-iac-workflow.md`
+segment, `docs/11`) is in code for CEH; `docs/12` maps the lab to CISSP projects. The DevOps lab (k3s, Forgejo, and CI that deploys `k8s/monitoring` into k3s, `docs/13`) is in code. Read `README.md` and `docs/05-iac-workflow.md`
 for the full picture.
 
 `mac/` holds the two Macs' own setup (personal Brewfiles, `macos.sh`, the two-Mac guide), merged in
@@ -63,6 +63,10 @@ zone/vnets, pools, gateway, NAS, `labs.<lab>.vms`). `ansible/inventory/hosts.yml
 - `scripts/` does the imperative bits:
   - `ova-unpack.sh` extracts and verifies OVAs on the Mac.
   - `kali-fetch.sh` fetches Kali's QEMU image, verifies its signature (pinned key) and SHA-256.
+  - `stack-push.sh` (`make stack`) pushes `k8s/monitoring` to the forge with `git subtree`.
+- `k8s/monitoring/` is the content of the forge's `monitoring` repository: kustomize manifests
+  for Prometheus and Grafana in k3s, and the Forgejo workflow that applies them. Build it
+  offline with `kubectl kustomize k8s/monitoring`.
 - `tui/labtui.py` (`make tui`) is a Textual console UI run by uv from `tui/uv.lock`. Lab-wide
   actions shell out to `lab-ctl.sh`; per-guest power uses the same API endpoints. Its tests
   run against a fake Proxmox API (`tui/test_labtui.py`).
@@ -100,6 +104,14 @@ token, `terraform@pve!provider=<secret>`, to `~/.config/lab/proxmox-api-token`.
   it). Its address is the inventory host of the same name in group `<lab>` (child groups
   included), or a DHCP lease without one. The `lab_gateway` dnsmasq template publishes
   `<host>.lab.home.arpa` for every host in a lab's inventory group.
+- CI deploy into k3s: the `k3s` role creates the namespace (`k3s_ci_namespace`), the deploy
+  ServiceAccount, the ServiceAccount `prometheus` with its ClusterRole, and the Secret
+  `grafana-admin`; `k8s/monitoring` names the last two and sets no namespace (the deploy
+  kubeconfig's context does). The kubeconfig travels as the fact `k3s_ci_kubeconfig` from the
+  `k3s_server` play to the `forgejo` role in the same run, which stores it as the secret
+  `forgejo_ci_secret` that the workflow reads as `secrets.KUBECONFIG`. `stack-push.sh` builds
+  the repository URL from the inventory and the `forgejo` role's defaults. The workflow's
+  `KUBECTL_VERSION` follows `k3s_version` (±1 minor).
 - OVA path: `ova-unpack.sh` extracts into `artifacts/ova/<name>/` (git-ignored) and prints
   the `lab.yml` entry. `vms.tf` uploads each disk as `proxmox_virtual_environment_file`
   (`content_type = "import"`) and attaches it with `disk.import_from`.
@@ -148,6 +160,11 @@ token, `terraform@pve!provider=<secret>`, to `~/.config/lab/proxmox-api-token`.
 - **Secrets never ride in argv or unit environment:** lab-ctl sends the token with curl's
   `-H @file` form, and Grafana reads its password from a root:grafana 0640 file via `$__file{}`.
   systemd.exec(5) says unit `Environment=` is exposed over D-Bus.
+- **Forgejo's API refuses an account that must change its password** (403,
+  `routers/api/shared/middleware.go`), and the CLI sets that flag on every created user except
+  the first one in an empty database. The role's API calls run as that first admin.
+- **`nodes/proxy` is not read-only**, even with only `get` (Kubernetes' kubelet authorization
+  docs). Prometheus in k3s scrapes kubelets directly with `nodes/metrics`.
 - **macOS `sed`** has no `\|` alternation, and `ls` may be aliased (use `command ls`).
 - Hardware ceiling: N100/N150 and the S12 Pro are **16 GB max** (Intel ARK, Beelink
   staff). Plan guests within it. The S13 Pro has no official spec page.

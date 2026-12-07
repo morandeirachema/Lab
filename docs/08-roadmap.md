@@ -35,13 +35,16 @@ waits for pve3 (phase 4).
   - A two-node k3s cluster runs on them, installed by `make devops`
     ([13](13-devops-lab.md)).
   - A Forgejo forge with an Actions runner (Docker jobs), from the same `make devops`.
-- **Next:** CI that deploys into k3s. Prometheus and Grafana already run on `obs`.
+  - CI that deploys into k3s with a namespace-only credential. Its first workload is a
+    Prometheus and Grafana stack for the cluster itself (`make stack`,
+    [13](13-devops-lab.md#deploy-from-ci-the-monitoring-stack)). `obs` keeps watching
+    Proxmox and the lab's logs from outside.
 - No certificate depends on it. The plan dropped the **CKS** on 13 September 2026 and keeps
   the **CKA** only as a line already on the CV.
 
 As declared in `config/lab.yml`: three 2 GB VMs (`k3s1`, `k3s2`, `forge`), 6 GB in all,
-across both nodes. Heavier workloads, such as more agents or CI that deploys into k3s,
-want `pve3`.
+across both nodes. The monitoring stack's memory on those 2 GB nodes is an estimate until
+it runs. Heavier workloads, such as more agents, want `pve3`.
 
 ## Phase 3: cyber range (in code, `cyber` segment, isolated)
 

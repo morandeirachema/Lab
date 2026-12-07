@@ -84,7 +84,7 @@ flowchart TB
 | Inside the gateway | Ansible `lab_gateway` | DHCP/DNS (dnsmasq), routing policy (nftables) |
 | Observability | OpenTofu + Ansible `observability`, `log_forward` | the `obs` VM: Alloy, Loki, Prometheus, Grafana; Proxmox's metric push; the hosts' journals over syslog |
 | Remote access | Ansible `tailscale` | tailnet membership, subnet routes |
-| Operations | `scripts/` | OVA unpacking, Kali's image, lab power and snapshots |
+| Operations | `scripts/` | OVA unpacking, Kali's image, lab power and snapshots, pushing the k3s stack to the forge |
 | The Macs | `mac/` Brewfiles and `macos.sh`; Ansible `control_node` | apps and macOS settings on both Macs; the Mac mini's `ssh pve1`/`labgw`/`obs` names |
 
 ## 🚀 Quick start
@@ -170,7 +170,7 @@ Sources and BIOS settings are in [docs/01](docs/01-hardware.md).
 | Lab | Segment | Guests | Status | Certifications it serves |
 |---|---|---|---|---|
 | **WALLIX** | `pam` (no internet) | the WALLIX OVAs, imported with `make unpack` | 🟢 in code | WALLIX WCE-P |
-| **DevOps** | `devops` (internet) | k3s on two cloud-image VMs, Forgejo with an Actions runner (`make devops`) | 🟢 in code | practice; none in the plan (CKS dropped) |
+| **DevOps** | `devops` (internet) | k3s on two cloud-image VMs, Forgejo with an Actions runner (`make devops`), whose CI deploys Prometheus and Grafana into k3s (`make stack`) | 🟢 in code | practice; none in the plan (CKS dropped) |
 | **Cyber range** | `cyber` (isolated) | Kali from its signed QEMU image (`make kali`), vulnerable targets via `make unpack` | 🟢 in code | CEH |
 
 Details are in [docs/06](docs/06-wallix-lab.md), [docs/11](docs/11-cyber-range.md), [docs/13](docs/13-devops-lab.md) and [docs/08](docs/08-roadmap.md). [docs/12](docs/12-cissp-projects.md) turns the lab into eight CISSP projects, one per domain.
@@ -191,7 +191,7 @@ Details are in [docs/06](docs/06-wallix-lab.md), [docs/11](docs/11-cyber-range.m
 | 10 | [Observability](docs/10-observability.md) | SIEM-lite in 4 GB: WALLIX syslog and Proxmox metrics into Loki, Prometheus and Grafana |
 | 11 | [Cyber range](docs/11-cyber-range.md) | the isolated range for CEH: Kali, targets, rules of engagement, the isolation test, CEH v13 modules |
 | 12 | [CISSP projects](docs/12-cissp-projects.md) | one project per CISSP domain, built on the lab's own controls |
-| 13 | [DevOps lab](docs/13-devops-lab.md) | k3s and Forgejo with CI on cloud-image VMs, from checked release binaries |
+| 13 | [DevOps lab](docs/13-devops-lab.md) | k3s and Forgejo with CI on cloud-image VMs, from checked release binaries; CI deploys a Prometheus and Grafana stack into k3s |
 | 🍎 | [The two Macs](mac/README.md) | setup and macOS settings, shortcuts, free apps, local VMs, containers and LLMs, hardening, using both together |
 
 ## 📁 Repository map
@@ -207,6 +207,8 @@ scripts/
   ova-unpack.sh           OVA → verified disks + the lab.yml entry
   kali-fetch.sh           Kali's QEMU image → signature-checked disk + the lab.yml entry
   lab-ctl.sh              lab power and snapshots over the Proxmox API
+  stack-push.sh           k8s/monitoring → the forge's repository (git subtree)
+k8s/monitoring/           Prometheus + Grafana for k3s, and the forge workflow that deploys them
 tui/                      make tui: the console UI (Textual, uv.lock) and its tests
 docs/                     01–13, read 01–05 in order the first time
 mac/                      the two Macs' own setup: Brewfiles, macos.sh and a guide (its own README)
