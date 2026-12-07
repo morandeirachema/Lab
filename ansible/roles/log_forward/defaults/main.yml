@@ -1,0 +1,5 @@
+---
+# Messages rsyslog holds in memory for obs while it can't be reached (rsyslog's
+# own default for an action queue is 1000). Beyond this, new messages wait for
+# room and are then dropped; the host's journal keeps them all regardless.
+log_forward_queue_size: 10000

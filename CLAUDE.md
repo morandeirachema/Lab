@@ -55,8 +55,9 @@ zone/vnets, pools, gateway, NAS, `labs.<lab>.vms`). `ansible/inventory/hosts.yml
 
 **Layers.**
 - Ansible roles configure hosts: `pve_base` per node, `pve_iac` once per cluster,
-  `lab_gateway` inside the gateway container, `observability` on `obs`, `k3s` and `forgejo` on
-  the DevOps VMs, `control_node` on the Mac, and `tailscale`.
+  `lab_gateway` inside the gateway container, `observability` on `obs`, `log_forward` (rsyslog,
+  journal → `obs`) on the nodes, `labgw` and the DevOps VMs, `k3s` and `forgejo` on the DevOps
+  VMs, `control_node` on the Mac, and `tailscale`.
 - OpenTofu (`bpg/proxmox`, locked) creates the Proxmox objects: SDN, pools, the gateway
   container, disk uploads, VMs, and NAS storage/backup jobs.
 - `scripts/` does the imperative bits:
@@ -83,7 +84,9 @@ token, `terraform@pve!provider=<secret>`, to `~/.config/lab/proxmox-api-token`.
   The `lab_gateway` nftables template, `terraform/observability.tf` (VM and
   `proxmox_metrics_server`) and the `observability` role all read it.
   `observability.syslog_port` / `otlp_port` in `lab.yml` drive Alloy's listeners, the gateway's
-  collector rules and Proxmox's metric server port (one value, three users).
+  collector rules (the nodes get both ports), Proxmox's metric server port and `log_forward`'s
+  rsyslog target. `log_forward` sends RFC 5424, so it and `observability_syslog_format` move
+  together. Never forward `obs`'s own journal: every Loki write logs a line, so it loops.
   The nodes reach the lab nets through `pve_base` routes derived from `gateway.nets`.
 - Isolated nets: `gateway.nets[].isolated` (and `collector`) is read by the `lab_gateway`
   templates (DHCP only, nothing forwarded, collector only on opt-in), `pve_base` (no route)

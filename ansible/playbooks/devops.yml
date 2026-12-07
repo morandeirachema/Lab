@@ -6,10 +6,12 @@
 #   make lab LAB=devops CMD=start && make devops
 #   export KUBECONFIG=~/.config/lab/kubeconfig && kubectl get nodes
 #   open http://10.10.20.20:3000/   (labadmin; ~/.config/lab/forgejo-admin-password)
-- name: Security updates on the DevOps VMs
+- name: Security updates and log forwarding on the DevOps VMs
   hosts: devops
   roles:
     - role: debian_autoupdates
+    - role: log_forward
+      when: lab.observability.enabled | default(false)
 
 - name: The k3s server
   hosts: k3s_server
