@@ -182,6 +182,7 @@ scripts/
   lab-ctl.sh              lab power and snapshots over the Proxmox API
 tui/                      make tui: the console UI (Textual, uv.lock) and its tests
 docs/                     01–13, read 01–05 in order the first time
+mac/                      the two Macs' own setup: Brewfiles, macos.sh and a guide (its own README)
 Makefile                  the entry point: `make` lists everything
 .github/workflows/        offline checks on every push
 ```

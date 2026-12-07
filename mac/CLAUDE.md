@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Purpose
 
-Repo de trabajo para las dos máquinas del usuario (MacBook Neo y Mac mini M4), clonado en ambas. No es un proyecto con build/tests.
+Carpeta `mac/` del repo Lab (antes el repo independiente `morandeirachema/mac`, fusionado con su historial): la configuración de las dos máquinas del usuario (MacBook Neo y Mac mini M4). Lab se clona en ambas en `~/code/Lab`. Esta carpeta no tiene build/tests propios; el `CLAUDE.md` de la raíz rige el resto del repo (commits, "no fabrications", `make check`).
+
+- `Brewfile` de esta carpeta: apps personales de ambos Macs. El `Brewfile` de la raíz (`make tools`) es solo lo que necesita el nodo de control para el lab: no mezclarlos.
 
 - `README.md`: guía de los dos Macs (atajos, apps gratuitas, virtualización, contenedores, LLMs locales, laboratorio PAM, hardening, uso conjunto). En inglés.
 - `Brewfile`: apps y CLI para ambos Macs. `Brewfile.mini`: extras del Mac mini (VMs, contenedores, LLMs, CLIs del lab PAM). `Brewfile.games`: juegos gratuitos offline (opcional). Instalar con `brew bundle --file=<archivo>`.
