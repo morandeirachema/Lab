@@ -1,0 +1,38 @@
+# Both Macs (MacBook Neo + Mac mini M4)
+# Usage: brew bundle --file=Brewfile
+# Shell, prompt, tmux, nvim, fzf, jq, pass… come from the dotfiles:
+# https://github.com/morandeirachema/zsh
+
+# CLI
+brew "btop"
+brew "nmap"
+brew "mtr"
+brew "wget"
+brew "ansible"
+brew "opentofu"
+brew "kubectl"
+brew "k9s"
+brew "powershell"
+brew "mas"
+brew "uv"
+brew "pam-reattach"
+
+# Remote access and security
+cask "windows-app"
+cask "royal-tsx"
+cask "tailscale-app"
+cask "wireshark-app"
+cask "keepassxc"
+cask "secretive"
+
+# Code and productivity
+cask "visual-studio-code"
+cask "bruno"
+cask "raycast"
+cask "maccy"
+cask "jordanbaird-ice"
+cask "appcleaner"
+cask "keka"
+cask "shottr"
+cask "localsend"
+cask "obsidian"
