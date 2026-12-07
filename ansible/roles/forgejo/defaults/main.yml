@@ -12,9 +12,12 @@ forgejo_runner_download: https://code.forgejo.org/forgejo/runner/releases/downlo
 
 forgejo_http_port: 3000
 
-# The first admin account. Forgejo generates its password (--random-password)
-# and requires a new one at first login; the generated one is written here,
-# on the machine running Ansible (0600).
+# The first admin account. Forgejo generates its password (--random-password);
+# it is written here, on the machine running Ansible (0600). The account is
+# created with --must-change-password=false, which is also what Forgejo does on
+# its own for the first user in an empty database (cmd/admin_user_create.go):
+# the API refuses an account that still has to change its password, and the
+# tasks below use the API as this one. Change the password yourself.
 forgejo_admin_user: labadmin
 forgejo_admin_password_file: "{{ lookup('ansible.builtin.env', 'HOME') }}/.config/lab/forgejo-admin-password"
 
@@ -23,3 +26,17 @@ forgejo_admin_password_file: "{{ lookup('ansible.builtin.env', 'HOME') }}/.confi
 forgejo_runner_labels:
   - docker:docker://docker.io/library/node:lts-trixie
 forgejo_runner_capacity: 1
+
+# --- The deploy pipeline (docs/13-devops-lab.md, "Deploy from CI") -------------------
+# The admin's API token for Ansible's own calls, generated once by Forgejo's CLI
+# and kept on the forge, root only. Scopes: the repository routes need
+# write:repository, and POST /user/repos sits in the /user group, which needs
+# write:user (routers/api/v1/api.go).
+forgejo_api_token_file: /etc/forgejo/api_token
+forgejo_api_token_scopes: write:user,write:repository
+
+# The repository whose workflow deploys k8s/monitoring into k3s (make stack
+# pushes to it), and the secret that workflow reads the deploy kubeconfig from.
+# The kubeconfig comes from the k3s role (tasks/ci.yml), in the same run.
+forgejo_ci_repo: monitoring
+forgejo_ci_secret: KUBECONFIG

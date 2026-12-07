@@ -154,7 +154,7 @@
         /usr/local/bin/forgejo --config /etc/forgejo/app.ini admin user create
         --admin --username {{ forgejo_admin_user }}
         --email {{ forgejo_admin_user }}@{{ inventory_hostname }}.{{ lab.gateway.domain }}
-        --random-password --random-password-length 24
+        --random-password --random-password-length 24 --must-change-password=false
       become: true
       become_user: git
       environment:
@@ -275,3 +275,85 @@
     enabled: true
     state: started
     daemon_reload: true
+
+# --- The deploy pipeline: a repository and its secret ---------------------------------
+# Forgejo has no CLI for repositories or secrets, so these go through its API,
+# on the loopback, as the first admin. The token never leaves the forge.
+- name: Look for Ansible's API token
+  ansible.builtin.stat:
+    path: "{{ forgejo_api_token_file }}"
+  register: forgejo_api_token_stat
+
+# The name carries the time because Forgejo refuses a token name already in use,
+# and this runs again if the file is ever lost. --raw prints only the token.
+- name: Generate it (forgejo admin user generate-access-token)
+  ansible.builtin.command: >-
+    /usr/local/bin/forgejo --config /etc/forgejo/app.ini admin user generate-access-token
+    --username {{ forgejo_admin_user }}
+    --token-name make-devops-{{ now(utc=true, fmt='%Y%m%d%H%M%S') }}
+    --scopes {{ forgejo_api_token_scopes }} --raw
+  become: true
+  become_user: git
+  environment:
+    FORGEJO_WORK_DIR: /var/lib/forgejo
+  register: forgejo_api_new_token
+  when: not forgejo_api_token_stat.stat.exists
+  changed_when: true
+  no_log: true
+
+- name: Store it, root only
+  ansible.builtin.copy:
+    dest: "{{ forgejo_api_token_file }}"
+    content: "{{ forgejo_api_new_token.stdout_lines | last | trim }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: not forgejo_api_token_stat.stat.exists
+  no_log: true
+
+- name: Read the API token back
+  ansible.builtin.slurp:
+    src: "{{ forgejo_api_token_file }}"
+  register: forgejo_api_token
+  no_log: true
+
+# 201 when created, 409 when "the repository with the same name already exists"
+# (routers/api/v1/repo/repo.go). It starts empty: make stack pushes into it.
+- name: Create the repository the stack is pushed to
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ forgejo_http_port }}/api/v1/user/repos"
+    method: POST
+    headers:
+      Authorization: "token {{ forgejo_api_token.content | b64decode | trim }}"
+    body_format: json
+    body:
+      name: "{{ forgejo_ci_repo }}"
+      description: Prometheus and Grafana for k3s, deployed by this repository's workflow
+      private: true
+      default_branch: main
+    status_code: [201, 409]
+  register: forgejo_ci_repo_created
+  changed_when: forgejo_ci_repo_created.status == 201
+  no_log: true
+
+# The kubeconfig is a fact the k3s role set on the server earlier in this run,
+# so a run limited to the forge skips this and leaves the secret as it is.
+# 201 when created, 204 when updated; Forgejo never returns a secret, so an
+# unchanged one can't be told from a changed one.
+- name: Store the deploy kubeconfig as that repository's secret
+  vars:
+    forgejo_ci_repo_path: "{{ forgejo_admin_user }}/{{ forgejo_ci_repo }}"
+    forgejo_ci_repo_api: "http://127.0.0.1:{{ forgejo_http_port }}/api/v1/repos/{{ forgejo_ci_repo_path }}"
+  ansible.builtin.uri:
+    url: "{{ forgejo_ci_repo_api }}/actions/secrets/{{ forgejo_ci_secret }}"
+    method: PUT
+    headers:
+      Authorization: "token {{ forgejo_api_token.content | b64decode | trim }}"
+    body_format: json
+    body:
+      data: "{{ hostvars[groups['k3s_server'][0]].k3s_ci_kubeconfig }}"
+    status_code: [201, 204]
+  register: forgejo_ci_secret_stored
+  when: hostvars[groups['k3s_server'][0]].k3s_ci_kubeconfig is defined
+  changed_when: forgejo_ci_secret_stored.status == 201
+  no_log: true
