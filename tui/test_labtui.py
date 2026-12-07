@@ -307,6 +307,21 @@ async def test_rollback_asks_twice(settings, stub_lab_ctl):
         assert stub_lab_ctl.read_text().strip() == "wallix rollback baseline"
 
 
+async def test_late_worker_reports_are_dropped(settings):
+    """Workers report through call_from_thread; a report that lands after the
+    widgets are gone (the app shutting down) is dropped, not a NoMatches crash."""
+    app = labtui.LabTUI(settings)
+    async with app.run_test(size=(150, 45)) as pilot:
+        guests = app.query_one("#guesttable", DataTable)
+        assert await settle(pilot, lambda: guests.row_count == 4)
+        for selector in ("#summary", "#activity", "#apptable"):
+            await app.query_one(selector).remove()
+        app.show_state(labtui.ClusterState([], [], "lab", True))
+        app.show_state(labtui.ClusterState([], [], None, None, error="gone"))
+        app.log_line("late report")
+        app.show_health(0, True, "ok")
+
+
 async def test_destructive_dialogs_focus_no(settings):
     app = labtui.LabTUI(settings)
     async with app.run_test(size=(150, 45)) as pilot:
