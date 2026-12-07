@@ -170,16 +170,18 @@ node counts.
 
 ### Keep it on
 
-`pmset` (see `man pmset`) sets the power behaviour. `pmset -g cap` lists what this Mac
-supports.
+[`mac/macos.sh`](../mac/README.md#️-recommended-settings) sets the power behaviour on the
+Mac mini (it detects the model; `--mini` forces it, `--dry-run` previews). Among its other
+settings it runs this `pmset` line (see `man pmset`; `pmset -g cap` lists what this Mac
+supports):
 
 ```sh
-sudo pmset -a sleep 0          # never sleep
-sudo pmset -a autorestart 1    # restart after a power loss
-sudo pmset -a womp 1           # wake on Ethernet magic packet
+sudo pmset -a sleep 0 displaysleep 15 womp 1 autorestart 1
+# never sleep, display off after 15 min, wake on Ethernet magic packet, restart after a power loss
 ```
 
-Turn on *Remote Login* so the MacBook Neo can SSH in ([below](#from-the-macbook-neo)).
+Turn on *Remote Login* by hand so the MacBook Neo can SSH in ([below](#from-the-macbook-neo)).
+Once the MacBook's key works, run `mac/macos.sh` again: it then makes SSH key-only.
 Install Tailscale on the Mac mini too, so that works from outside home.
 
 ### Tools and repo
