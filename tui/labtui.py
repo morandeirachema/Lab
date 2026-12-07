@@ -520,8 +520,13 @@ class LabTUI(App):
         self.set_interval(30, self.check_apps)
 
     # --- helpers ---
+    # Workers report through call_from_thread, so a report can land after the app
+    # began shutting down and its widgets are gone. Those callbacks look their
+    # widgets up with query_one_optional and drop the report.
     def log_line(self, line: str) -> None:
-        self.query_one("#activity", RichLog).write(f"{time.strftime('%H:%M:%S')}  {line}")
+        log = self.query_one_optional("#activity", RichLog)
+        if log is not None:
+            log.write(f"{time.strftime('%H:%M:%S')}  {line}")
 
     @property
     def tab(self) -> str:
@@ -578,7 +583,9 @@ class LabTUI(App):
         self.call_from_thread(self.show_state, state)
 
     def show_state(self, state: ClusterState) -> None:
-        summary = self.query_one("#summary", Static)
+        summary = self.query_one_optional("#summary", Static)
+        if summary is None:                     # shutting down (see log_line)
+            return
         if state.error:
             summary.update(Text.assemble(("Can't reach the cluster: ", "bold red"), state.error))
             if self.state is None or self.state.error is None:
@@ -640,7 +647,9 @@ class LabTUI(App):
         self.check_apps()
 
     def show_health(self, index: int, ok: bool, detail: str) -> None:
-        table = self.query_one("#apptable", DataTable)
+        table = self.query_one_optional("#apptable", DataTable)
+        if table is None:                       # shutting down (see log_line)
+            return
         health = Text("● up", style="bold green") if ok else Text("● down", style="bold red")
         table.update_cell(str(index), table.ordered_columns[2].key, health)
         table.update_cell(str(index), table.ordered_columns[3].key, detail, update_width=True)
