@@ -99,7 +99,8 @@ observability:
   disk_gb: 32
   vnet: obs                     # its address is the obs host in ansible/inventory/hosts.yml
   # The collector ports: Alloy listens on them, the gateway lets the lab nets
-  # reach only these, and Proxmox's metric server pushes to otlp_port.
+  # reach only these, Proxmox's metric server pushes to otlp_port, and make logs
+  # (rsyslog on the nodes, labgw and the DevOps VMs) sends to syslog_port over TCP.
   syslog_port: 514              # TCP and UDP
   otlp_port: 4318               # OTLP over HTTP
 

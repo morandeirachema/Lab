@@ -10,6 +10,8 @@ observability_prometheus_retention_size: 10GB
 # Must match what the sender is set to. WALLIX's SIEM settings have a log format
 # choice; the Splunk add-on in the WALLIX GitHub organisation documents
 # "RFC 5424 or legacy". Alloy's values: rfc5424 or rfc3164 (legacy BSD syslog).
+# The lab's own hosts send RFC 5424 (roles/log_forward): changing this to
+# rfc3164 needs that role's template changed too.
 observability_syslog_format: rfc5424
 
 # Loki's data. The packaged config uses /tmp/loki, but /tmp is a RAM tmpfs on
