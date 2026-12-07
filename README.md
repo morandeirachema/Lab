@@ -10,7 +10,7 @@ One YAML file describes the lab; OpenTofu and Ansible build it; `make` drives ev
 [![check](https://github.com/morandeirachema/Lab/actions/workflows/check.yml/badge.svg)](https://github.com/morandeirachema/Lab/actions/workflows/check.yml)
 ![Proxmox VE 9](https://img.shields.io/badge/Proxmox_VE-9.x-E57000?logo=proxmox&logoColor=white)
 ![OpenTofu](https://img.shields.io/badge/OpenTofu-1.13-FFDA18?logo=opentofu&logoColor=black)
-![bpg/proxmox](https://img.shields.io/badge/bpg%2Fproxmox-0.116-5C4EE5)
+![bpg/proxmox](https://img.shields.io/badge/bpg%2Fproxmox-0.124-5C4EE5)
 ![Ansible](https://img.shields.io/badge/Ansible-roles-EE0000?logo=ansible&logoColor=white)
 
 </div>
