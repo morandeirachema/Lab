@@ -34,6 +34,26 @@ jobs:
       - name: Install the pinned CI tools
         run: pip install -r .github/requirements-ci.txt
 
+      # shellcheck from its own release, not PyPI: shellcheck-py stops at 0.11.0.1,
+      # and 0.12.0 flags SC2337 (grep -q on a pipe under pipefail), the bug that
+      # made ova-unpack.sh read EFI appliances as BIOS. Dependabot can't see this
+      # pin: bump the version and the SHA-256 together, from the release asset's
+      # digest (gh api repos/koalaman/shellcheck/releases/tags/<version>).
+      # The download and the layout follow shellcheck's README at v0.12.0.
+      - name: Install shellcheck
+        env:
+          SHELLCHECK_VERSION: v0.12.0
+          SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+        run: |
+          archive="shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          curl -fsSLo "$RUNNER_TEMP/$archive" \
+            "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/${archive}"
+          echo "${SHELLCHECK_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP/shellcheck-${SHELLCHECK_VERSION}/shellcheck" /usr/local/bin/shellcheck
+          test "$(command -v shellcheck)" = /usr/local/bin/shellcheck
+          shellcheck --version
+
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4  # v2.0.2
         with:
           tofu_version: 1.13.1

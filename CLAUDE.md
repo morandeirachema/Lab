@@ -166,4 +166,6 @@ token, `terraform@pve!provider=<secret>`, to `~/.config/lab/proxmox-api-token`.
   `morandeirachema/Lab`.
 - CI tools are pinned in `.github/requirements-ci.txt` and actions by SHA. Bump them through
   Dependabot's PRs, or by hand together with a local `make check` on the same versions.
+  shellcheck is the exception: `check.yml` installs it from its GitHub release by version and
+  SHA-256, which Dependabot doesn't track, so bump both by hand.
 - Nothing has been applied to real hardware yet. Treat the first `make apply` as a test.
