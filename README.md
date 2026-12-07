@@ -4,8 +4,9 @@
 
 **A Proxmox VE homelab, declared as code, for PAM, DevOps and cybersecurity practice.**
 
-Two Beelink Mini S12 Pro nodes now, a Beelink Mini S13 Pro later.
-One YAML file describes the lab; OpenTofu and Ansible build it; `make` drives everything from a Mac.
+Two Beelink Mini S12 Pro nodes now, a Beelink Mini S13 Pro later, and the two Macs that run them.
+One YAML file describes the lab; OpenTofu and Ansible build it; `make` drives everything from
+the Mac mini, and the MacBook Neo reaches it over SSH.
 
 [![check](https://github.com/morandeirachema/Lab/actions/workflows/check.yml/badge.svg)](https://github.com/morandeirachema/Lab/actions/workflows/check.yml)
 ![Proxmox VE 9](https://img.shields.io/badge/Proxmox_VE-9.x-E57000?logo=proxmox&logoColor=white)
@@ -25,6 +26,7 @@ One YAML file describes the lab; OpenTofu and Ansible build it; `make` drives ev
 - **Logs and metrics in 4 GB.** WALLIX's audit trail goes over syslog into Loki, and Proxmox's own metrics over OTLP into Prometheus, with Grafana on top. The gateway lets the lab nets reach only the collector's ports.
 - **Remote by default.** `make lab` starts, stops, snapshots and rolls back whole labs over the Proxmox API. Tailscale reaches the nodes from anywhere without opening a port.
 - **A console UI.** `make tui` shows nodes, labs, guests and the lab's apps live. It can start, stop, snapshot and roll back, check each service, open web UIs and SSH, and run any `make` workflow. It's Textual, locked with uv, and tested in CI.
+- **The Macs are part of the repo.** [`mac/`](mac/README.md) sets up both: Brewfiles for each Mac, and `macos.sh` for firewall, Touch ID for sudo, updates, and key-only SSH plus no sleep on the Mac mini. Its guide covers local VMs, containers and LLMs, PAM tooling, hardening, and using both Macs together.
 - **No secrets in git.** The API token lives in `~/.config/lab/` (0600). The Tailscale key is read from the environment. OVAs and disks are git-ignored.
 - **Checked, not guessed.** Specs and commands come from Beelink, Intel, Proxmox, Tailscale and provider sources, linked in the docs. Anything unverified (like the S13 Pro's specs) is marked as unverified.
 - **CI on every push.** shellcheck, yamllint, Ansible syntax, ansible-lint at its strictest (`production`) profile, `tofu validate` against the provider's real schema, an offline `tofu plan` that runs every check on `config/lab.yml`, and the console UI's tests, all without touching the cluster. Actions are pinned by commit SHA and kept current by Dependabot.
@@ -33,7 +35,9 @@ One YAML file describes the lab; OpenTofu and Ansible build it; `make` drives ev
 
 ```mermaid
 flowchart TB
-  subgraph mac["💻 Mac"]
+  neo["💻 MacBook Neo<br/>client · 8 GB"]
+
+  subgraph mac["🖥️ Mac mini M4 · control node · 16 GB"]
     yml["config/lab.yml<br/>+ inventory"]
     tofu["OpenTofu<br/>bpg/proxmox"]
     ans["Ansible"]
@@ -59,6 +63,7 @@ flowchart TB
     labgw --- obsnet --- obsvm
   end
 
+  neo -- "SSH: make, make tui" --> mac
   tofu -- "API token" --> cluster
   ctl -- "API token" --> cluster
   ans -- "SSH" --> pve1
@@ -80,11 +85,24 @@ flowchart TB
 | Observability | OpenTofu + Ansible `observability` | the `obs` VM: Alloy, Loki, Prometheus, Grafana; Proxmox's metric push |
 | Remote access | Ansible `tailscale` | tailnet membership, subnet routes |
 | Operations | `scripts/` | OVA unpacking, Kali's image, lab power and snapshots |
+| The Macs | `mac/` Brewfiles and `macos.sh`; Ansible `control_node` | apps and macOS settings on both Macs; the Mac mini's `ssh pve1`/`labgw`/`obs` names |
 
 ## 🚀 Quick start
 
+On each Mac, once ([mac/](mac/README.md#-quick-start) has the checklist):
+
 ```sh
-make tools                     # the Brewfile's tools (Homebrew)
+git clone https://github.com/morandeirachema/Lab.git ~/code/Lab && cd ~/code/Lab
+brew bundle --file=mac/Brewfile        # both Macs: apps and CLI tools
+brew bundle --file=mac/Brewfile.mini   # the Mac mini only: VMs, containers, local LLMs
+mac/macos.sh --dry-run                 # preview the recommended macOS settings
+mac/macos.sh                           # apply them, then log out and back in
+```
+
+On the Mac mini, the control node:
+
+```sh
+make tools                     # the lab's tools from the root Brewfile (Homebrew)
 make control                   # ssh pve1, ssh labgw, ssh obs: names from the inventory
 make check                     # validate everything offline
 ```
@@ -114,6 +132,7 @@ Every step that stays manual is listed with its reason in
 
 | You want to… | Run |
 |---|---|
+| Work from the MacBook Neo | `ssh macmini`, then `cd ~/code/Lab` and any `make` target ([docs/09](docs/09-nas-and-control-node.md#from-the-macbook-neo)) |
 | See everything, live | `make tui`: nodes, labs, guests, apps, workflows ([docs/07](docs/07-remote-management.md#the-console-ui-make-tui)) |
 | See a lab | `make lab LAB=wallix CMD=status` |
 | Start / stop it (boot order = VMID order) | `make lab LAB=wallix CMD=start` · `CMD=stop` |
@@ -131,10 +150,16 @@ Every step that stays manual is listed with its reason in
 | `pve2` | Beelink Mini S12 Pro | Intel N100 · 4C/4T | 16 GB (the maximum) | 1 × 1 GbE | ✅ in service |
 | `pve3` | Beelink Mini S13 Pro | Intel N150 · 4C/4T | verify on arrival | verify on arrival | 🔜 later |
 
-Around the cluster: a **Synology DS224+** (NFS storage and backups) and a **Mac mini M4 (16 GB)**,
-the always-on control node and QDevice host, which a **MacBook Neo** drives over SSH
-([docs/09](docs/09-nas-and-control-node.md)). "The Mac" in the docs is whichever one runs
-`make`: normally the Mac mini.
+Around the cluster: a **Synology DS224+** for NFS storage and backups
+([docs/09](docs/09-nas-and-control-node.md)), and two Macs:
+
+| Mac | Chip | RAM | Role |
+|---|---|---|---|
+| **Mac mini M4** | Apple M4 · 10-core CPU | 16 GB | always-on control node (`make`, `make tui`), QDevice host; local VMs, containers and LLMs |
+| **MacBook Neo** | Apple A18 Pro · 6-core CPU | 8 GB | portable client: SSH to the Mac mini, RDP, web consoles |
+
+"The Mac" in the docs is whichever one runs `make`: normally the Mac mini. Their setup lives in
+[`mac/`](mac/README.md).
 
 Beelink and Intel both state 16 GB as the maximum, so the lab is planned within that.
 Sources and BIOS settings are in [docs/01](docs/01-hardware.md).
@@ -166,6 +191,7 @@ Details are in [docs/06](docs/06-wallix-lab.md), [docs/11](docs/11-cyber-range.m
 | 11 | [Cyber range](docs/11-cyber-range.md) | the isolated range for CEH: Kali, targets, rules of engagement, the isolation test, CEH v13 modules |
 | 12 | [CISSP projects](docs/12-cissp-projects.md) | one project per CISSP domain, built on the lab's own controls |
 | 13 | [DevOps lab](docs/13-devops-lab.md) | k3s and Forgejo with CI on cloud-image VMs, from checked release binaries |
+| 🍎 | [The two Macs](mac/README.md) | setup and macOS settings, shortcuts, free apps, local VMs, containers and LLMs, hardening, using both together |
 
 ## 📁 Repository map
 
@@ -182,6 +208,7 @@ scripts/
   lab-ctl.sh              lab power and snapshots over the Proxmox API
 tui/                      make tui: the console UI (Textual, uv.lock) and its tests
 docs/                     01–13, read 01–05 in order the first time
+mac/                      the two Macs' own setup: Brewfiles, macos.sh and a guide (its own README)
 Makefile                  the entry point: `make` lists everything
 .github/workflows/        offline checks on every push
 ```
