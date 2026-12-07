@@ -1,0 +1,69 @@
+---
+# Prometheus's configuration, after its own Kubernetes example
+# (documentation/examples/prometheus-kubernetes.yml, v3.13.6): the API server,
+# each node's kubelet and each kubelet's cAdvisor, found through the API.
+#
+# Every job verifies TLS against the cluster CA mounted with the ServiceAccount.
+# That works on k3s because the kubelets' serving certificates are signed by
+# the same server CA and carry the node's addresses
+# (k3s pkg/server/handlers/handlers.go, ServingKubeletCert).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # The default/kubernetes Service's https endpoints are the API servers.
+  - job_name: kubernetes-apiservers
+    kubernetes_sd_configs:
+      - role: endpoints
+    scheme: https
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    relabel_configs:
+      - source_labels:
+          - __meta_kubernetes_namespace
+          - __meta_kubernetes_service_name
+          - __meta_kubernetes_endpoint_port_name
+        action: keep
+        regex: default;kubernetes;https
+    # Not in the upstream example: the API server's histograms are most of its
+    # series, and the nodes have 2 GB. Remove this to get the latency buckets.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        action: drop
+        regex: .+_bucket
+
+  # The kubelets, on each node's own address (role: node), authorised as
+  # nodes/metrics. Nothing goes through the API server's node proxy.
+  - job_name: kubernetes-nodes
+    scheme: https
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - action: labelmap
+        regex: __meta_kubernetes_node_label_(.+)
+
+  # Per-container CPU, memory, network and filesystem, from the kubelet's
+  # built-in cAdvisor.
+  - job_name: kubernetes-cadvisor
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - action: labelmap
+        regex: __meta_kubernetes_node_label_(.+)

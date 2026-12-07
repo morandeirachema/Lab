@@ -1,0 +1,46 @@
+---
+# Prometheus and Grafana for the k3s cluster, applied by this repository's
+# workflow with `kubectl apply -k .` (docs/13-devops-lab.md, "Deploy from CI").
+#
+# No namespace is set here: the deploy kubeconfig's context names the one
+# namespace CI may change. Two objects in it are not in this repository,
+# because a namespace-only credential cannot create them; make devops does
+# (ansible/roles/k3s/templates/): the ServiceAccount "prometheus", with its
+# cluster-wide read access, and the Secret "grafana-admin".
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - prometheus.yaml
+  - grafana.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: monitoring
+
+# Both images are pinned by digest (the multi-architecture index, as the
+# registry reports it for the tag). To upgrade, change the tag in the comment
+# and the digest together.
+images:
+  # v3.13.6-distroless: quay.io has v3.13.6 only in its distroless variant
+  - name: quay.io/prometheus/prometheus
+    digest: sha256:a11ae29a22ff7594f9647416160e80aa3c3f2c1af50a0215529c387ba59b9244
+  # 13.3.2
+  - name: docker.io/grafana/grafana
+    digest: sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+
+# Each ConfigMap's name ends in a hash of its content, so a changed file makes
+# a new ConfigMap and the Deployment that mounts it rolls out again.
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - config/prometheus.yml
+  - name: grafana-datasources
+    files:
+      - config/datasources.yaml
+  - name: grafana-dashboard-provider
+    files:
+      - config/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - dashboards/k3s-overview.json

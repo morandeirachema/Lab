@@ -1,0 +1,15 @@
+---
+# Every .json file under dashboards/ is a dashboard in Grafana's "k3s" folder.
+# allowUiUpdates is off: change a dashboard in the repository, not in the UI.
+apiVersion: 1
+
+providers:
+  - name: k3s
+    orgId: 1
+    folder: k3s
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

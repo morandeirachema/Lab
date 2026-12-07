@@ -1,0 +1,51 @@
+---
+# Deploys this repository into k3s on every push to main.
+#
+# In the Lab repository this file lives under k8s/monitoring/. make stack
+# pushes that directory to the forge as the root of the "monitoring"
+# repository, which is where Forgejo looks for .forgejo/workflows.
+#
+# secrets.KUBECONFIG is written by make devops: a kubeconfig for the
+# ServiceAccount ci-deploy, which can change the "monitoring" namespace and
+# nothing else (ansible/roles/k3s/tasks/ci.yml).
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+env:
+  # kubectl is "supported within one minor version (older or newer) of
+  # kube-apiserver" (kubernetes.io/releases/version-skew-policy), so this
+  # follows k3s_version in ansible/roles/k3s/defaults/main.yml. The checksum is
+  # https://dl.k8s.io/release/<version>/bin/linux/amd64/kubectl.sha256.
+  KUBECTL_VERSION: v1.36.5
+  KUBECTL_SHA256: 33bc88a24c3b09cf55bfd59e6ca977881b61fc3f25ab65bc80c65b430248648e
+
+jobs:
+  deploy:
+    runs-on: docker
+    steps:
+      # v4.4.0, resolved from data.forgejo.org, Forgejo's default for actions
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install kubectl, checked by SHA-256
+        run: |
+          curl -fsSLo /usr/local/bin/kubectl \
+            "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          echo "${KUBECTL_SHA256}  /usr/local/bin/kubectl" | sha256sum --check
+          chmod 0755 /usr/local/bin/kubectl
+
+      # The kubeconfig goes to a 0600 file that disappears with the job's
+      # container. Its context names the namespace, so the manifests don't.
+      - name: Deploy, then wait for both rollouts
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        run: |
+          umask 077
+          KUBECONFIG=$(mktemp)
+          export KUBECONFIG
+          printf '%s\n' "$KUBECONFIG_DATA" > "$KUBECONFIG"
+          kubectl apply -k .
+          kubectl rollout status deployment/prometheus --timeout=5m
+          kubectl rollout status deployment/grafana --timeout=5m

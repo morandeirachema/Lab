@@ -1,0 +1,14 @@
+---
+# Grafana's data source: the Prometheus Service in the same namespace.
+apiVersion: 1
+
+datasources:
+  # A fixed UID: the provisioned dashboard refers to it.
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      httpMethod: POST
