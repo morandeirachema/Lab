@@ -23,7 +23,7 @@ the Mac mini, and the MacBook Neo reaches it over SSH.
 - **One source of truth.** [`config/lab.yml`](config/lab.yml) declares the segments, the gateway and every lab's VMs. [`ansible/inventory/hosts.yml`](ansible/inventory/hosts.yml) holds every address. OpenTofu and Ansible both read them, so nothing is written twice.
 - **VirtualBox OVAs in, Proxmox VMs out.** `make unpack` verifies an OVA against its manifest and reads its OVF. Then OpenTofu uploads the disks and builds the VM: SATA disks and an e1000 NIC, the hardware VirtualBox guests already have drivers for.
 - **Isolated lab segments across nodes.** An SDN zone (VLAN or VXLAN) with `pam`, `devops`, `cyber` and `obs` vnets. A tiny gateway container gives them DHCP and DNS and enforces a firewall policy. `cyber` is isolated: its guests get a DHCP lease and nothing else, no route in or out.
-- **Logs and metrics in 4 GB.** WALLIX's audit trail goes over syslog into Loki, and Proxmox's own metrics over OTLP into Prometheus, with Grafana on top. The gateway lets the lab nets reach only the collector's ports.
+- **Logs and metrics in 4 GB.** WALLIX's audit trail and the journals of the nodes, the gateway and the DevOps VMs go over syslog into Loki, and Proxmox's own metrics over OTLP into Prometheus, with Grafana on top. The gateway lets the lab nets reach only the collector's ports.
 - **Remote by default.** `make lab` starts, stops, snapshots and rolls back whole labs over the Proxmox API. Tailscale reaches the nodes from anywhere without opening a port.
 - **A console UI.** `make tui` shows nodes, labs, guests and the lab's apps live. It can start, stop, snapshot and roll back, check each service, open web UIs and SSH, and run any `make` workflow. It's Textual, locked with uv, and tested in CI.
 - **The Macs are part of the repo.** [`mac/`](mac/README.md) sets up both: Brewfiles for each Mac, and `macos.sh` for firewall, Touch ID for sudo, updates, and key-only SSH plus no sleep on the Mac mini. Its guide covers local VMs, containers and LLMs, PAM tooling, hardening, and using both Macs together.
@@ -82,7 +82,7 @@ flowchart TB
 | Cluster prerequisites | Ansible `pve_iac` | `terraform@pve`, its role and API token, `import` storage |
 | Proxmox objects | OpenTofu | SDN zone and vnets, pools, gateway container, disk uploads, VMs |
 | Inside the gateway | Ansible `lab_gateway` | DHCP/DNS (dnsmasq), routing policy (nftables) |
-| Observability | OpenTofu + Ansible `observability` | the `obs` VM: Alloy, Loki, Prometheus, Grafana; Proxmox's metric push |
+| Observability | OpenTofu + Ansible `observability`, `log_forward` | the `obs` VM: Alloy, Loki, Prometheus, Grafana; Proxmox's metric push; the hosts' journals over syslog |
 | Remote access | Ansible `tailscale` | tailnet membership, subnet routes |
 | Operations | `scripts/` | OVA unpacking, Kali's image, lab power and snapshots |
 | The Macs | `mac/` Brewfiles and `macos.sh`; Ansible `control_node` | apps and macOS settings on both Macs; the Mac mini's `ssh pve1`/`labgw`/`obs` names |
@@ -122,6 +122,7 @@ make apply                     # SDN, pools, gateway, obs, lab VMs
 make gateway                   # DHCP + firewall inside the gateway
 export GRAFANA_ADMIN_PASSWORD=… && make obs   # logs + metrics + Grafana  (docs/10)
 #   then observability.metrics_push: true in config/lab.yml, and make apply again
+make logs                      # the nodes', labgw's and DevOps VMs' journals → obs
 make lab LAB=wallix CMD=start
 ```
 
@@ -199,8 +200,8 @@ Details are in [docs/06](docs/06-wallix-lab.md), [docs/11](docs/11-cyber-range.m
 config/lab.yml            the lab, declared once
 ansible/
   inventory/              hosts and addresses (read by OpenTofu too)
-  playbooks/              pve-postinstall · pve-iac · lab-gateway · observability · devops · qdevice · remote-access · control-node
-  roles/                  pve_base · pve_iac · lab_gateway · observability · k3s · forgejo · debian_autoupdates · qnetd · tailscale · control_node
+  playbooks/              pve-postinstall · pve-iac · lab-gateway · observability · log-forward · devops · qdevice · remote-access · control-node
+  roles/                  pve_base · pve_iac · lab_gateway · observability · log_forward · k3s · forgejo · debian_autoupdates · qnetd · tailscale · control_node
 terraform/                provider · sdn · pools · gateway · observability · vms · cloud_vms · nas (bpg/proxmox, locked)
 scripts/
   ova-unpack.sh           OVA → verified disks + the lab.yml entry
