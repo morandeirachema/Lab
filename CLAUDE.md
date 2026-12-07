@@ -118,7 +118,7 @@ token, `terraform@pve!provider=<secret>`, to `~/.config/lab/proxmox-api-token`.
   `_container`; `proxmox_vm` is marked experimental, not for production. Use the short
   `proxmox_sdn_*`, `proxmox_download_file`, `proxmox_user_token` and `proxmox_acl`; their
   `proxmox_virtual_environment_*` twins are deprecated. Check attributes against
-  `tofu providers schema -json` or the provider docs at the locked tag (v0.116.1) before
+  `tofu providers schema -json` or the provider docs at the locked tag (v0.124.0) before
   writing HCL.
 - **Import uploads** accept only `.raw`, `.qcow2` and `.vmdk` (lower-case: PVE matches
   extensions case-sensitively). Uploading an `.ova` isn't possible, hence `ova-unpack.sh`.
