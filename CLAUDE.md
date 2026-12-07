@@ -12,7 +12,7 @@ segment, `docs/11`) is in code for CEH; `docs/12` maps the lab to CISSP projects
 for the full picture.
 
 `mac/` holds the two Macs' own setup (personal Brewfiles, `macos.sh`, the two-Mac guide), merged in
-with its history from the `morandeirachema/mac` repo. `mac/CLAUDE.md` covers it. Lab's root
+with its history from the `morandeirachema/mac` repo (since deleted). `mac/CLAUDE.md` covers it. Lab's root
 `Brewfile` (`make tools`) stays the control node's lab tools only.
 
 ## Commands
