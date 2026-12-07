@@ -14,7 +14,7 @@
 ❯ brew bundle --file=Brewfile        # both Macs
 ❯ brew bundle --file=Brewfile.mini   # the lab server
 ❯ ./macos.sh                         # recommended settings
-❯ ssh mini                           # and you're in
+❯ ssh macmini                        # and you're in
 ```
 
 **[Machines](#️-the-two-machines)** ·
@@ -128,7 +128,7 @@ password for `sudo`, and once more if it changes the screen lock.
 ./macos.sh --dry-run    # print every command, change nothing
 ./macos.sh              # apply, then log out and back in
 ./macos.sh --mini       # force the role (or --neo) if detection fails
-ssh -t mini 'cd ~/code/Lab/mac && ./macos.sh'    # run it on the mini from the Neo
+ssh -t macmini 'cd ~/code/Lab/mac && ./macos.sh' # run it on the mini from the Neo
 ```
 
 | Area | What it sets |
@@ -427,7 +427,7 @@ ollama pull qwen3.5:9b
 ollama run qwen3.5:9b "Explain this sudoers line: %admin ALL=(ALL) ALL"
 
 # On the Neo: tunnel the API, then use it as if it were local
-ssh -N -L 11434:localhost:11434 mini &
+ssh -N -L 11434:localhost:11434 macmini &
 curl -s http://localhost:11434/api/tags
 ```
 
@@ -562,9 +562,11 @@ Replace `mac-mini.local` with the mini's name from *System Settings › General 
    ```
 
 3. FileVault stops a reboot at the unlock screen, where SSH cannot reach it. For planned restarts use `sudo fdesetup authrestart`.
-4. Once `ssh mini` works from the Neo with your key, run `./macos.sh` on the mini again. It turns off password logins for SSH.
+4. Once `ssh macmini` works from the Neo with your key, run `./macos.sh` on the mini again. It turns off password logins for SSH.
 
 ### On the Neo
+
+The host name `macmini` is the one Lab's [docs/09](../docs/09-nas-and-control-node.md#from-the-macbook-neo) uses to run `make` on the mini.
 
 ```bash
 ssh-copy-id chema@mac-mini.local     # once
@@ -572,7 +574,7 @@ ssh-copy-id chema@mac-mini.local     # once
 
 ```sshconfig
 # ~/.ssh/config
-Host mini
+Host macmini
   HostName mac-mini.local
   User chema
   ForwardAgent no
@@ -580,14 +582,14 @@ Host mini
 
 | Task | Command or action |
 | --- | --- |
-| Shell on the mini | `ssh mini` |
-| Session that survives disconnects | `ssh -t mini tmux new -A -s main` |
+| Shell on the mini | `ssh macmini` |
+| Session that survives disconnects | `ssh -t macmini tmux new -A -s main` |
 | The mini's desktop | `open vnc://mac-mini.local` → choose **High Performance** |
-| Copy a folder | `rsync -avh --progress ./lab/ mini:~/lab/` |
+| Copy a folder | `rsync -avh --progress ./lab/ macmini:~/lab/` |
 | Browse its files | Finder → `⌘ K` → `smb://mac-mini.local` |
-| Its LLM, without opening it to the LAN | `ssh -N -L 11434:localhost:11434 mini` |
+| Its LLM, without opening it to the LAN | `ssh -N -L 11434:localhost:11434 macmini` |
 | One keyboard and trackpad for both | Universal Control (same Apple Account) |
-| Reach it from outside home | Tailscale on both, then `ssh mini` via its Tailscale name |
+| Reach it from outside home | Tailscale on both, then `ssh macmini` via its Tailscale name |
 
 > [!IMPORTANT]
 > Keep `ForwardAgent no` by default. Agent forwarding lets the mini use your keys while
@@ -617,7 +619,7 @@ macOS also includes **Chess** and the **Games** app (Game Center and Apple Arcad
 | [OpenRA](https://www.openra.net/) | Classic Command & Conquer | `openra` | Red Alert and Tiberian Dawn data download for free on first launch |
 | [0 A.D.](https://play0ad.com/) | Historical real-time strategy | `0-ad` | Skirmishes against the AI |
 
-**In the terminal**, also over SSH (`ssh -t mini ttysolitaire`) while a long job runs:
+**In the terminal**, also over SSH (`ssh -t macmini ttysolitaire`) while a long job runs:
 
 | Command | Game | Formula |
 | --- | --- | --- |
