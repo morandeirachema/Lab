@@ -43,7 +43,8 @@ PAM tools.
 
 The shell setup (zsh, starship, tmux, Neovim, fzf, `pass`…) lives in the companion
 dotfiles repo **[console](https://github.com/morandeirachema/zsh)**, which is cloned on both Macs.
-This repo covers everything around it.
+This folder, `mac/` in the [Lab](../README.md) repo, covers everything around it. The rest of
+Lab is the Proxmox homelab, and the mini is its control node.
 
 > [!NOTE]
 > Every Homebrew name below was checked against Homebrew on **12 Oct 2026**. Several
@@ -96,7 +97,7 @@ flowchart LR
 ## 🚀 Quick start
 
 ```bash
-git clone https://github.com/morandeirachema/mac.git ~/code/mac && cd ~/code/mac
+git clone https://github.com/morandeirachema/Lab.git ~/code/Lab && cd ~/code/Lab/mac
 
 brew bundle --file=Brewfile          # on both Macs
 brew bundle --file=Brewfile.mini     # on the mini only
@@ -127,7 +128,7 @@ password for `sudo`, and once more if it changes the screen lock.
 ./macos.sh --dry-run    # print every command, change nothing
 ./macos.sh              # apply, then log out and back in
 ./macos.sh --mini       # force the role (or --neo) if detection fails
-ssh -t mini 'cd ~/code/mac && ./macos.sh'    # run it on the mini from the Neo
+ssh -t mini 'cd ~/code/Lab/mac && ./macos.sh'    # run it on the mini from the Neo
 ```
 
 | Area | What it sets |
@@ -634,7 +635,7 @@ macOS also includes **Chess** and the **Games** app (Game Center and Apple Arcad
 ## 🗂️ Repo layout
 
 ```text
-mac/
+Lab/mac/
 ├── README.md        ← this guide
 ├── macos.sh         ← recommended macOS settings for both Macs
 ├── Brewfile         ← apps and CLI tools for both Macs
