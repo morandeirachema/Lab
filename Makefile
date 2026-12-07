@@ -12,7 +12,7 @@ TOKEN_FILE ?= $(HOME)/.config/lab/proxmox-api-token
 export PROXMOX_VE_INSECURE ?= true
 
 .DEFAULT_GOAL := help
-.PHONY: help tools control tui check plan-offline ping nodes routes iac init plan apply gateway obs logs devops qdevice remote unpack kali lab token
+.PHONY: help tools control tui check plan-offline ping nodes routes iac init plan apply gateway obs logs devops stack qdevice remote unpack kali lab token
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{ printf "  make %-12s %s\n", $$1, $$2 }'
@@ -93,6 +93,9 @@ logs: ## Send the nodes', labgw's and the DevOps VMs' journals to obs (rsyslog; 
 
 devops: ## The DevOps lab after make apply and its start: updates, k3s, Forgejo + runner (credentials → ~/.config/lab/)
 	cd ansible && ansible-playbook playbooks/devops.yml
+
+stack: ## Push k8s/monitoring to the forge, whose CI deploys Prometheus + Grafana into k3s (after make devops)
+	scripts/stack-push.sh
 
 qdevice: ## Two-node quorum: prepare the nodes and the qdevice host, then run pvecm qdevice setup
 	cd ansible && ansible-playbook playbooks/qdevice.yml
