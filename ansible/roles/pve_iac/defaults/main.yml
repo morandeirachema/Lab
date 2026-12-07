@@ -1,6 +1,6 @@
 ---
 # API identity OpenTofu uses. Names and privileges follow the bpg/proxmox
-# provider docs (docs/index.md, "API Token Authentication", v0.116.1).
+# provider docs (docs/index.md, "API Token Authentication", v0.124.0).
 pve_iac_user: terraform@pve
 pve_iac_role: Terraform
 pve_iac_token: provider
