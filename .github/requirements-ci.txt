@@ -1,11 +1,10 @@
 # CI tools, pinned to the versions the repo is checked with. Dependabot
 # (.github/dependabot.yml) proposes updates after a 7-day cooldown, like the
 # pinned actions.
-# ansible-core stays on 2.21 while CI runs Python 3.12: PyPI lists 2.22.0 as
-# "Requires-Python >=3.13" (pip refused it in Dependabot's PR #10). Move
-# python-version in workflows/check.yml to 3.13 in the same change as the bump.
-ansible-core==2.21.5
-ansible-lint==26.11.0
+# ansible-core 2.22 needs Python 3.13 (PyPI: "Requires-Python >=3.13"), so
+# workflows/check.yml's python-version moves with it.
+ansible-core==2.22.1
+ansible-lint==26.11.1
 yamllint==1.38.0
 shellcheck-py==0.11.0.1
 uv==0.13.9          # runs the console UI's tests from tui/uv.lock
