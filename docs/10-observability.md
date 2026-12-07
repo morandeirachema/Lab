@@ -33,9 +33,10 @@ flowchart LR
     bastion["WALLIX Bastion"]
   end
   subgraph lan["home LAN"]
-    nodes["Proxmox nodes<br/>(metric server)"]
+    nodes["Proxmox nodes<br/>(metric server, rsyslog)"]
     mac["Mac"]
   end
+  hosts["labgw, DevOps VMs<br/>(rsyslog)"]
   subgraph obsnet["obs segment · 10.10.40.0/24"]
     subgraph obs["obs · 10.10.40.10 · 4 GB"]
       alloy["Grafana Alloy<br/>:514 syslog · :4318 OTLP"]
@@ -46,6 +47,8 @@ flowchart LR
   end
   bastion -- "syslog 514 (RFC 5424)" --> alloy
   nodes -- "OTLP/HTTP 4318" --> alloy
+  nodes -- "journal, syslog 514/tcp" --> alloy
+  hosts -- "journal, syslog 514/tcp" --> alloy
   alloy --> loki
   alloy -- "remote write" --> prom
   loki --> grafana
@@ -55,7 +58,7 @@ flowchart LR
 
 - **The gateway lets the lab nets reach only the collector**: `10.10.40.10` on syslog
   514/tcp+udp and OTLP 4318/tcp (`observability.syslog_port` / `otlp_port`). The Proxmox nodes may
-  push metrics whatever `gateway.mgmt_cidr` allows. Lab nets still can't
+  push metrics and logs to it whatever `gateway.mgmt_cidr` allows. Lab nets still can't
   reach each other or the LAN. `cyber` is isolated: it reaches the collector only with
   `collector: true` on its net ([02](02-network.md#the-gateways-policy)).
 - **Proxmox pushes its metrics** through its built-in *External Metric Server*
@@ -88,6 +91,8 @@ export GRAFANA_ADMIN_PASSWORD='…'           # first run only: 12+ characters, 
 make obs                                    # Alloy, Loki, Prometheus, Grafana
 # then set observability.metrics_push: true in config/lab.yml, and:
 make apply                                  # Proxmox's metric server, now that Alloy answers
+make gateway                                # if labgw predates this: the nodes' syslog rule
+make logs                                   # the nodes', labgw's and DevOps VMs' journals
 ```
 
 The metric server waits for that last step for a reason. Proxmox tests an OpenTelemetry
@@ -122,6 +127,43 @@ and **System → Syslog**. Point them at:
 
 The Bastion's default route must be the gateway (`10.10.10.1`), as in
 [06](06-wallix-lab.md#wallixs-own-requirements).
+
+## Logs from the lab's own hosts
+
+`make logs` (`ansible/roles/log_forward`) sends the systemd journal of the Proxmox nodes, `labgw`
+and the running DevOps VMs to Alloy. `make devops` does the same on the DevOps VMs, since they
+are often stopped when `make logs` runs. `obs` is left out on purpose: its journal has a line for
+every write to Loki, so forwarding it would loop.
+
+How it works, and the sources:
+
+- **rsyslog with `imjournal`.** On Debian 13, journald forwards nothing to a syslog daemon by default:
+  "By default, only forwarding to wall is enabled"
+  ([journald.conf(5)](https://manpages.debian.org/trixie/systemd/journald.conf.5.en.html)).
+  Since Debian 12, "`rsyslog` is no longer installed by default"
+  ([bookworm release notes, 5.1.7](https://www.debian.org/releases/bookworm/amd64/release-notes/ch-information.en.html#changes-to-system-logging)).
+  So the role installs rsyslog (Debian 13 ships 8.2504.0,
+  [packages.debian.org](https://packages.debian.org/trixie/rsyslog)) and reads the journal with
+  [`imjournal`](https://docs.rsyslog.com/doc/configuration/modules/imjournal.html). That covers
+  every node and guest without depending on how journald is set up.
+- **Sent once.** The journal input has its own ruleset that holds only the forward
+  (`input(type="imjournal" ruleset=…)`, supported since rsyslog 8.2312, "the ability to run multiple
+  journal inputs", in its ChangeLog). imjournal's built-in default listener also feeds Debian's
+  usual rules, so the journal lands in the local files under `/var/log` too, rotated by the
+  package's logrotate config.
+- **RFC 5424 over TCP, octet-counted.** `RSYSLOG_SyslogRFC5424Format` (in rsyslog since 2021) matches
+  Alloy's `rfc5424` setting. Alloy tells the two TCP framings apart by the first byte
+  (`syslogparser.go` in Alloy's source), and octet counting keeps multi-line messages whole. Keep
+  `observability_syslog_format: rfc5424`: a switch to `rfc3164` for WALLIX would also need the
+  template changed here.
+- **While `obs` is down**, rsyslog keeps up to 10 000 messages in memory and retries for ever
+  (`log_forward_queue_size`, `action.resumeRetryCount="-1"`). Past that, messages are dropped from the
+  forward only: each host's journal still has them all.
+- **No flood on the first run.** `IgnorePreviousMessages="on"` starts at the end of the journal when
+  there is no saved position yet, rather than sending the whole history.
+
+In Grafana, `{source="syslog", message_hostname="pve1"}` shows one host. `labgw`'s and the nodes'
+lines arrive with their own host name; the Bastion's still come from WALLIX's own sender.
 
 ## Find things
 
@@ -173,4 +215,6 @@ and Alloy's host metrics feeding Prometheus:
   data (the disk ratio, syslog lines per host, the log lines with their labels);
 - the role's dashboard tasks copied the repo's file and removed a stale one.
 
-Not yet run on the VM itself.
+Not yet run on the VM itself. The log forwarding (`log_forward`) has been checked against the rsyslog
+8.2504.0 and Alloy 1.22.0 sources, and its rendered config read. rsyslog itself has not run it.
+The role validates the file with `rsyslogd -N1` before installing it.

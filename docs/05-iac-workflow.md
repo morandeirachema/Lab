@@ -85,6 +85,7 @@ export GRAFANA_ADMIN_PASSWORD=…  # first run of make obs only
 make obs                         # Alloy, Loki, Prometheus, Grafana, its alert and dashboard
 # set observability.metrics_push: true in config/lab.yml, then:
 make apply                       # Proxmox's metric server (needs Alloy up)
+make logs                        # the nodes', labgw's and DevOps VMs' journals → obs (rsyslog)
 
 # --- The DevOps lab (13-devops-lab.md)
 make lab LAB=devops CMD=start
@@ -126,11 +127,10 @@ and `make routes` (the nodes' routes to them).
   gateway configs and the scripts have been exercised offline only (stubs, `tofu plan`
   without a cluster, `--syntax-check`). Expect small fixes on first contact.
 - The provider's `proxmox_sdn_applier` is marked **experimental** by its authors.
-- `obs` receives only the logs that are sent to it: WALLIX once you point it there, and range
-  guests that opt in. `labgw`, the Proxmox nodes and the DevOps VMs keep their logs in their
-  own journals. Forwarding them is not in code yet. On Debian 13, journald doesn't forward to
-  a syslog daemon by default ([journald.conf(5)](https://manpages.debian.org/trixie/systemd/journald.conf.5.en.html):
-  "By default, only forwarding to wall is enabled"), so how rsyslog would get those messages
-  has to be checked on a real guest first.
+- Log forwarding from the Proxmox nodes, `labgw` and the DevOps VMs (`make logs`) has been
+  checked against the rsyslog and Alloy sources only, not run. It reads the journal with
+  rsyslog's `imjournal`, because journald forwards nothing to syslog by default on Debian 13
+  ([10](10-observability.md#logs-from-the-labs-own-hosts)). WALLIX and opted-in range guests
+  still need pointing at `obs` by hand.
 - VMs are created stopped, and OpenTofu ignores their power state afterwards. That is
   deliberate, so `make apply` never shuts down a running lab.
