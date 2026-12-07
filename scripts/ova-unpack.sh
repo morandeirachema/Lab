@@ -118,7 +118,7 @@ EOF
 NAME=$(printf '%s\n' "$FLAT" | sed -n 's/^Name>\(.*\)$/\1/p' | head -n1 | sed 's/ *$//')
 NAME=$(printf '%s' "${NAME:-$BASE}" | tr -c 'A-Za-z0-9.-' '-' | sed -E 's/^-+//; s/-+$//')
 
-if printf '%s\n' "$FLAT" | grep -Eqi '^(vbox:)?Firmware[^>]*type="EFI|vmw:value="efi"'; then
+if grep -Eqi '^(vbox:)?Firmware[^>]*type="EFI|vmw:value="efi"' <<<"$FLAT"; then
   FIRMWARE=efi
 else
   FIRMWARE=bios
