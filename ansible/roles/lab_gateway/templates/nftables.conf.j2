@@ -65,9 +65,9 @@ table inet filter {
     iifname "eth{{ loop.index }}" ip daddr {{ obs_ip }} udp dport {{ obs.syslog_port }} accept
 {%     endif %}
 {%   endfor %}
-    # the Proxmox nodes' metric push, whatever gateway.mgmt_cidr allows
+    # the Proxmox nodes' metric push and log forwarding (make logs), whatever gateway.mgmt_cidr allows
 {%   for host in groups['proxmox'] %}
-    iifname $LAN_IF ip saddr {{ hostvars[host].ansible_host }} ip daddr {{ obs_ip }} tcp dport {{ obs.otlp_port }} accept
+    iifname $LAN_IF ip saddr {{ hostvars[host].ansible_host }} ip daddr {{ obs_ip }} tcp dport { {{ obs.syslog_port }}, {{ obs.otlp_port }} } accept
 {%   endfor %}
 {% endif %}
   }
