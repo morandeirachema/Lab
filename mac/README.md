@@ -434,6 +434,7 @@ curl -s http://localhost:11434/api/tags
 - `brew services` runs Ollama as a **per-user agent**: it only runs while you are logged in. After a reboot, log in once through Screen Sharing (it works at the login window).
 - To serve the LAN instead of tunnelling, add `OLLAMA_HOST=0.0.0.0:11434` to the service. LM Studio's **Serve on Local Network** exposes an OpenAI-compatible API at `http://<mini>:1234/v1`; turn on authentication when you do.
 - With nothing else running, `sudo sysctl iogpu.wired_limit_mb=12288` gives the mini's GPU 12 GB. It resets at reboot.
+- For the lab itself (Qwen3.5-9B with a 64k context, reading Loki's logs, Claude Code on the local model), see [docs/14](../docs/14-local-llm.md).
 - [fabric](https://github.com/danielmiessler/fabric), installed by console, can use the same endpoint: choose Ollama in `fabric --setup`.
 
 > [!WARNING]

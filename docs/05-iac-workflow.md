@@ -46,6 +46,7 @@ touching the cluster.
 | Typing the forge login for `make stack` | The push is yours, with your account; a credential helper can remember it ([13](13-devops-lab.md#deploy-from-ci-the-monitoring-stack)) |
 | Kali's first password change | Inside the guest, from the Proxmox console: the range has no path from the Mac, by design ([11](11-cyber-range.md#build-it)) |
 | Turning on `observability.metrics_push` | Proxmox refuses a metric server nobody answers, so it's created after `make obs` ([10](10-observability.md#build-it)) |
+| Pulling the local model on the Mac mini | Optional, a 6.6 GB download, and for the Mac mini only; `ollama create` then builds it from `mac/ollama/Modelfile` ([14](14-local-llm.md#set-it-up)) |
 | WALLIX first boot: wizard, network, license | Inside each appliance's console; the license comes from WALLIX Support ([06](06-wallix-lab.md)) |
 | Pointing WALLIX at the collector | The Bastion's System → SIEM integration / Syslog pages ([10](10-observability.md#send-wallixs-logs-to-it)) |
 | Pointing range targets at the collector (opt-in) | Inside untrusted guests, from the console, only with `collector: true` ([11](11-cyber-range.md#the-blue-side)) |

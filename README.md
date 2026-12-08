@@ -192,6 +192,7 @@ Details are in [docs/06](docs/06-wallix-lab.md), [docs/11](docs/11-cyber-range.m
 | 11 | [Cyber range](docs/11-cyber-range.md) | the isolated range for CEH: Kali, targets, rules of engagement, the isolation test, CEH v13 modules |
 | 12 | [CISSP projects](docs/12-cissp-projects.md) | one project per CISSP domain, built on the lab's own controls |
 | 13 | [DevOps lab](docs/13-devops-lab.md) | k3s and Forgejo with CI on cloud-image VMs, from checked release binaries; CI deploys a Prometheus and Grafana stack into k3s |
+| 14 | [Local LLM](docs/14-local-llm.md) | Qwen3.5-9B under Ollama on the Mac mini: memory budget, setup, reading the lab's logs locally, where it fits next to Claude Code and Antigravity |
 | 🍎 | [The two Macs](mac/README.md) | setup and macOS settings, shortcuts, free apps, local VMs, containers and LLMs, hardening, using both together |
 
 ## 📁 Repository map
@@ -210,8 +211,8 @@ scripts/
   stack-push.sh           k8s/monitoring → the forge's repository (git subtree)
 k8s/monitoring/           Prometheus + Grafana for k3s, and the forge workflow that deploys them
 tui/                      make tui: the console UI (Textual, uv.lock) and its tests
-docs/                     01–13, read 01–05 in order the first time
-mac/                      the two Macs' own setup: Brewfiles, macos.sh and a guide (its own README)
+docs/                     01–14, read 01–05 in order the first time
+mac/                      the two Macs' own setup: Brewfiles, macos.sh, the local model's Modelfile and a guide (its own README)
 Makefile                  the entry point: `make` lists everything
 .github/workflows/        offline checks on every push
 ```
