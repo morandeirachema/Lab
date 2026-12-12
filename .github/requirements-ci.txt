@@ -6,4 +6,4 @@
 ansible-core==2.22.1
 ansible-lint==26.11.1
 yamllint==1.38.0
-uv==0.13.10          # runs the console UI's tests from tui/uv.lock
+uv==0.13.13          # runs the console UI's tests from tui/uv.lock
